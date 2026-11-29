@@ -321,22 +321,46 @@ const flow = { step: 0, liftOpt: null, sizeOpt: null, otherOpts: [] };
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-// Lift choices arrive from Wix labelled in mm ("15mm"). Customers think in
-// inches, so the card leads with inches and keeps mm underneath.
-const LIFT_INFO = {
-  15: { name: "Daily", fit: "Sneakers & low-tops", bar: "0.9rem" },
-  25: { name: "Air", fit: "Boots & high-tops", bar: "1.6rem" },
-  35: { name: "Max", fit: "Roomy boots & high-tops", bar: "2.4rem" },
+/* The three lifts, as measured.
+ *
+ * Harry measured the samples on 2026-11-29 and they are NOT what the supplier
+ * labels them. Every one is short of its name:
+ *
+ *   labelled 15mm -> measures 13mm     labelled 25mm -> measures 20mm
+ *   labelled 35mm -> measures 29.2mm
+ *
+ * These measured figures are the only ones this page is allowed to state.
+ * The inch values are Harry's stated conversions, held as text rather than
+ * computed, because a claim should read exactly as it was agreed and not as
+ * a rounding rule happens to land.
+ *
+ * Lift choices arrive from Wix labelled in mm. Customers think in inches, so
+ * the card leads with inches and keeps the measurement underneath. */
+const LIFTS = {
+  daily: { mm: 13, inch: '0.5"', cm: "1.3 cm",
+           name: "Daily", fit: "Sneakers & low-tops", bar: "0.9rem" },
+  air: { mm: 20, inch: '0.78"', cm: "2.0 cm",
+         name: "Air", fit: "Boots & high-tops", bar: "1.38rem" },
+  max: { mm: 29.2, inch: '1.15"', cm: "2.9 cm",
+         name: "Max", fit: "Roomy boots & high-tops", bar: "2.02rem" },
 };
 
-function liftMm(label) {
-  const m = String(label || "").match(/(\d+(?:\.\d+)?)\s*mm/i);
-  return m ? Number(m[1]) : null;
-}
+/* Keyed by whatever number is in the Wix label. Both the supplier's figures
+ * and the measured ones resolve to the same lift, so renaming the option in
+ * Wix can neither break the page nor change what is claimed — and until that
+ * rename happens, a Wix label of "15mm" still prints the true 0.5". */
+const LIFT_BY_LABEL = {
+  15: LIFTS.daily,
+  13: LIFTS.daily,
+  25: LIFTS.air,
+  20: LIFTS.air,
+  35: LIFTS.max,
+  29.2: LIFTS.max,
+};
 
-function inches(mm) {
-  // Unit conversion of a physical length, not a price — 25.4mm to the inch.
-  return `${(mm / 25.4).toFixed(1)}"`;
+function liftFor(label) {
+  const m = String(label || "").match(/(\d+(?:\.\d+)?)\s*mm/i);
+  return m ? LIFT_BY_LABEL[Number(m[1])] || null : null;
 }
 
 // Wix holds sizes as EU bands ("41-42"). Australians know their AU size, so
@@ -503,16 +527,17 @@ function updateHeight() {
     return;
   }
   const sel = flow.liftOpt && state.selection[flow.liftOpt.name];
-  const mm = sel ? liftMm(sel.label) : null;
+  const lift = sel ? liftFor(sel.label) : null;
   const barefoot = height.ft * 12 + height.in;
   const shod = barefoot + SHOE_ALLOWANCE_IN;
-  const info = mm ? LIFT_INFO[mm] : null;
   out.innerHTML = `
     <div><span>Barefoot</span><strong>${fmtHeight(barefoot)}</strong></div>
     <div><span>In your shoes</span><strong>${fmtHeight(shod)}</strong></div>
     <div class="is-lift"><span>${
-      mm ? `With ${text(info?.name || inches(mm))} (${inches(mm)})` : "Pick a lift"
-    }</span><strong>${mm ? `up to ${fmtHeight(shod + mm / 25.4)}` : "—"}</strong></div>`;
+      lift ? `With ${text(lift.name)} (${lift.inch})` : "Pick a lift"
+    }</span><strong>${
+      lift ? `up to ${fmtHeight(shod + lift.mm / 25.4)}` : "—"
+    }</strong></div>`;
   out.hidden = false;
   note.hidden = false;
 }
@@ -524,18 +549,17 @@ function stepLift(prod) {
   const img = prod.images[0];
   const cards = o.choices
     .map((c) => {
-      const mm = liftMm(c.label);
-      const info = (mm && LIFT_INFO[mm]) || {};
+      const lift = liftFor(c.label) || {};
       return `
         <label class="choice">
           <input ${choiceInput(o, c, "lift")}>
           <span class="choice-face">
             <span class="lift-bar-wrap" aria-hidden="true"><span class="lift-bar" style="--h:${
-              info.bar || "1rem"
+              lift.bar || "1rem"
             }"></span></span>
-            <span class="lift-in">${mm ? inches(mm) : text(c.label)}</span>
-            ${info.name ? `<span class="lift-name">${info.name}</span>` : ""}
-            ${info.fit ? `<span class="lift-fit">${info.fit}</span>` : ""}
+            <span class="lift-in">${lift.inch || text(c.label)}</span>
+            ${lift.name ? `<span class="lift-name">${lift.name}</span>` : ""}
+            ${lift.fit ? `<span class="lift-fit">${lift.fit}</span>` : ""}
           </span>
         </label>`;
     })
@@ -770,13 +794,17 @@ function updateReview() {
   const sel = state.selection;
   const lift = flow.liftOpt && sel[flow.liftOpt.name];
   const size = flow.sizeOpt && sel[flow.sizeOpt.name];
-  const mm = lift ? liftMm(lift.label) : null;
-  const info = mm ? LIFT_INFO[mm] : null;
+  const liftSpec = lift ? liftFor(lift.label) : null;
   const set = (id, v) => {
     const n = el(id);
     if (n) n.textContent = v;
   };
-  set("#rv-lift", lift ? `${info?.name ? info.name + " · " : ""}${mm ? inches(mm) : lift.label}` : "—");
+  set(
+    "#rv-lift",
+    lift
+      ? `${liftSpec?.name ? liftSpec.name + " · " : ""}${liftSpec?.inch || lift.label}`
+      : "—"
+  );
   set("#rv-size", size ? sizeLabel(size.label) : "—");
   set("#rv-pairs", state.qty === 1 ? "1 pair" : `${state.qty} pairs`);
   quoteOrder();
