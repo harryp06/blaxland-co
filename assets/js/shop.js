@@ -1085,6 +1085,21 @@ function prepareCart() {
   return inCartQueue(fillCart);
 }
 
+/* The Wix variant id for the current selection, or null.
+ *
+ * This is what the Meta catalogue is keyed on. A catalogue feed and a pixel
+ * only talk to each other if content_ids matches the item id, so sending the
+ * product id — one value for all fifteen variants — would mean no retargeting
+ * ever resolves to the lift and size the visitor actually chose. */
+function currentVariantId() {
+  try {
+    const v = matchVariant(state.product, state.selection);
+    return v?._id || v?.id || null;
+  } catch {
+    return null;
+  }
+}
+
 async function fillCart() {
   const prod = state.product;
   let options;
@@ -1194,7 +1209,15 @@ async function onBuy(e) {
     if (!url) throw new Error("Wix did not return a checkout URL.");
 
     // Wix's own total when the review step got one, else the bundle price.
-    const order = { value: state.total ?? packPrice(state.qty), qty: state.qty };
+    // Spread the variant id in only when there is one. Setting the key to
+    // undefined would override the helper's product-id fallback and send no
+    // content_ids at all, which is worse than sending the coarse one.
+    const variantId = currentVariantId();
+    const order = {
+      value: state.total ?? packPrice(state.qty),
+      qty: state.qty,
+      ...(variantId ? { contentId: variantId } : {}),
+    };
     track("addToCart", order);
     track("initiateCheckout", order);
     // Pass the URL through untouched — its query string carries state Wix
