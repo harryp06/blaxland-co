@@ -310,13 +310,12 @@ function normalise(version, p) {
 
 /* ---------- the product flow: one decision per step ----------
  * Lift -> Size -> Pairs -> Checkout. Each step is its own panel; moving
- * between them slides in the direction of travel. The address bar holds the
- * step (#lift, #size, #pairs, #checkout) via site.js's router, so the back
- * gesture walks back a step. Price appears on the last step only. */
+ * between them slides in the direction of travel. It is one page: the old
+ * #lift / #size / #pairs / #checkout walk is gone, and every one of those
+ * hashes now opens this same screen so existing links still land somewhere
+ * sensible. The back gesture closes it. */
 
-const STEPS = ["lift", "size", "pairs", "checkout"];
-const NEXT_LABEL = ["Next: size", "Next: pairs", "Review order"];
-const flow = { step: 0, liftOpt: null, sizeOpt: null, otherOpts: [] };
+const flow = { liftOpt: null, sizeOpt: null, otherOpts: [] };
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -395,419 +394,222 @@ function choiceInput(o, c, group) {
   )}" data-option-id="${text(o.id || "")}" data-label="${text(c.label)}"`;
 }
 
-/* --- height preview (optional) ---
- * "How tall are you?" turns the lift into a number they can picture. Shown
- * as three labelled steps so nothing is double-counted: barefoot, in their
- * shoes (a typical sneaker adds about an inch), then with the lift on top,
- * marked "up to" because the lift is insole thickness and some of it is
- * absorbed by the foot and the shoe. */
-const SHOE_ALLOWANCE_IN = 1.0;
-
-function fmtHeight(totalIn) {
-  const halves = Math.round(totalIn * 2);
-  const ft = Math.floor(halves / 24);
-  const rem = halves / 2 - ft * 12;
-  const whole = Math.floor(rem);
-  return `${ft}'${whole}${rem - whole >= 0.5 ? "½" : ""}"`;
-}
-
-// Two scroll wheels, like a phone's time picker: feet 4–6, inches 0–11.
-// They open on 5'9" but the result stays hidden until the visitor actually
-// moves one, so it remains optional and never shows a height they didn't give.
-const WHEELS = {
-  ft: { values: [4, 5, 6], start: 5, unit: "ft", label: "Feet" },
-  in: { values: Array.from({ length: 12 }, (_, n) => n), start: 9, unit: "in", label: "Inches" },
-};
-const height = { ft: WHEELS.ft.start, in: WHEELS.in.start, touched: false, quietUntil: 0 };
-
-function wheelHtml(key) {
-  const w = WHEELS[key];
-  return `
-    <div class="wheel-col" id="wheel-${key}" data-wheel="${key}" role="listbox"
-         aria-label="${w.label}" tabindex="0">
-      <div class="wheel-pad" aria-hidden="true"></div>
-      ${w.values
-        .map(
-          (v) =>
-            `<div class="wheel-item" role="option" id="wheel-${key}-${v}" data-v="${v}" aria-selected="false">${v} ${w.unit}</div>`
-        )
-        .join("")}
-      <div class="wheel-pad" aria-hidden="true"></div>
-    </div>`;
-}
-
-function heightHtml() {
-  return `
-    <div class="height-calc">
-      <p class="height-q">How tall are you? <span>Optional — scroll to see your new height.</span></p>
-      <div class="wheel">
-        ${wheelHtml("ft")}
-        ${wheelHtml("in")}
-        <div class="wheel-band" aria-hidden="true"></div>
-      </div>
-      <div class="height-result" id="height-result" aria-live="polite" hidden></div>
-      <p class="fineprint height-note" id="height-note" hidden>
-        "In your shoes" allows about 1" for a typical sneaker. The lift is the
-        insole's thickness at the heel and some is absorbed by your foot and
-        shoe, so treat the last figure as the most you'll gain.
-      </p>
-    </div>`;
-}
-
-function markWheel(col, value) {
-  col.querySelectorAll(".wheel-item").forEach((it) => {
-    const on = Number(it.dataset.v) === value;
-    it.classList.toggle("is-on", on);
-    it.setAttribute("aria-selected", String(on));
-    if (on) col.setAttribute("aria-activedescendant", it.id);
-  });
-}
-
-function itemHeight(col) {
-  return col.querySelector(".wheel-item")?.offsetHeight || 48;
-}
-
-function scrollWheelTo(col, value, smooth) {
-  const w = WHEELS[col.dataset.wheel];
-  const i = w.values.indexOf(value);
-  if (i < 0) return;
-  col.scrollTo({ top: i * itemHeight(col), behavior: smooth ? "smooth" : "auto" });
-}
-
-function positionWheels() {
-  // Needs layout, so only once the lift step is on screen. Scroll events in
-  // the next moment are our own positioning, not the visitor's.
-  height.quietUntil = performance.now() + 300;
-  document.querySelectorAll(".wheel-col").forEach((col) => {
-    const key = col.dataset.wheel;
-    scrollWheelTo(col, height[key], false);
-    markWheel(col, height[key]);
-  });
-}
-
-function initWheels() {
-  document.querySelectorAll(".wheel-col").forEach((col) => {
-    const key = col.dataset.wheel;
-    const w = WHEELS[key];
-    let t = null;
-    col.addEventListener("scroll", () => {
-      clearTimeout(t);
-      t = setTimeout(() => {
-        const i = Math.round(col.scrollTop / itemHeight(col));
-        const v = w.values[Math.max(0, Math.min(w.values.length - 1, i))];
-        markWheel(col, v);
-        if (performance.now() < height.quietUntil) return; // our own positioning
-        height[key] = v;
-        height.touched = true;
-        updateHeight();
-      }, 90);
-    });
-    col.addEventListener("click", (e) => {
-      const it = e.target.closest(".wheel-item");
-      if (it) scrollWheelTo(col, Number(it.dataset.v), true);
-    });
-    col.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-      e.preventDefault();
-      const i = w.values.indexOf(height[key]) + (e.key === "ArrowDown" ? 1 : -1);
-      const v = w.values[Math.max(0, Math.min(w.values.length - 1, i))];
-      scrollWheelTo(col, v, true);
-    });
-  });
-  positionWheels();
-}
-
-function updateHeight() {
-  const out = el("#height-result");
-  const note = el("#height-note");
-  if (!out) return;
-  if (!height.touched) {
-    out.hidden = true;
-    note.hidden = true;
-    return;
-  }
-  const sel = flow.liftOpt && state.selection[flow.liftOpt.name];
-  const lift = sel ? liftFor(sel.label) : null;
-  const barefoot = height.ft * 12 + height.in;
-  const shod = barefoot + SHOE_ALLOWANCE_IN;
-  out.innerHTML = `
-    <div><span>Barefoot</span><strong>${fmtHeight(barefoot)}</strong></div>
-    <div><span>In your shoes</span><strong>${fmtHeight(shod)}</strong></div>
-    <div class="is-lift"><span>${
-      lift ? `With ${text(lift.name)} (${lift.inch})` : "Pick a lift"
-    }</span><strong>${
-      lift ? `up to ${fmtHeight(shod + lift.mm / 25.4)}` : "—"
-    }</strong></div>`;
-  out.hidden = false;
-  note.hidden = false;
-}
-
-/* --- step markup --- */
-
-function stepLift(prod) {
-  const o = flow.liftOpt;
-  const img = prod.images[0];
-  const cards = o.choices
-    .map((c) => {
-      const lift = liftFor(c.label) || {};
-      return `
-        <label class="choice">
-          <input ${choiceInput(o, c, "lift")}>
-          <span class="choice-face">
-            <span class="lift-bar-wrap" aria-hidden="true"><span class="lift-bar" style="--h:${
-              lift.bar || "1rem"
-            }"></span></span>
-            <span class="lift-in">${lift.inch || text(c.label)}</span>
-            ${lift.name ? `<span class="lift-name">${lift.name}</span>` : ""}
-            ${lift.fit ? `<span class="lift-fit">${lift.fit}</span>` : ""}
-          </span>
-        </label>`;
-    })
-    .join("");
-  return `
-    <div class="flow-step" data-step="0">
-      ${
-        img
-          ? `<div class="flow-photo"><img src="${text(img)}" alt="${text(
-              prod.name
-            )}" width="900" height="900"></div>`
-          : ""
-      }
-      <h3 class="flow-title" tabindex="-1" data-flow-focus>Choose your lift.</h3>
-      <fieldset class="choice-group">
-        <legend class="sr-only">${text(o.name)}</legend>
-        <div class="choice-row">${cards}</div>
-      </fieldset>
-      ${heightHtml()}
-    </div>`;
-}
-
-function pillsFor(o, group, labelFn) {
-  return o.choices
-    .map(
-      (c) => `
-        <label class="choice pill">
-          <input ${choiceInput(o, c, group)}>
-          <span class="choice-face">${text(labelFn ? labelFn(c.label) : c.label)}</span>
-        </label>`
-    )
-    .join("");
-}
-
-function stepSize() {
-  const o = flow.sizeOpt;
-  const others = flow.otherOpts
-    .map(
-      (x, i) => `
-      <fieldset class="choice-group">
-        <legend>${text(x.name)}</legend>
-        <div class="pill-row">${pillsFor(x, `opt-${i}`)}</div>
-      </fieldset>`
-    )
-    .join("");
-  return `
-    <div class="flow-step" data-step="1" hidden>
-      <h3 class="flow-title" tabindex="-1">What size shoe do you wear?</h3>
-      ${
-        o
-          ? `<fieldset class="choice-group">
-        <legend>Australian men's sizes</legend>
-        <div class="size-row">${pillsFor(o, "size", sizeLabel)}</div>
-        <p class="choice-help">Between sizes? Take the larger one and trim to fit.</p>
-      </fieldset>`
-          : ""
-      }
-      ${others}
-    </div>`;
-}
-
-// Small aeroplane = free shipping (orders of 2+). Labelled for screen readers.
-const PLANE_SVG = `<svg class="pair-ship" width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="Free shipping"><title>Free shipping</title><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg>`;
+/* --- the product page ---------------------------------------------------
+ * One screen. The photograph, the two choices, how many pairs, the price and
+ * the button, all visible at once. The four-step walk it replaces put three
+ * gates between a visitor and the thing they came to buy, and every gate is
+ * somewhere to leave from.
+ */
 
 /* --- bundle prices (display) ---
- * From CFG.bundles, which mirrors the Wix automatic discounts and shipping
- * rate. Per-pair figures are labelled as such and never presented as the
- * amount payable; the review step shows Wix's own total. */
+ * These MIRROR the automatic quantity discounts set in Wix. They never set
+ * them. Wix is asked for the real total on every change and that is the
+ * figure the button carries. */
 const BUNDLES = CFG.bundles || null;
 
+/* The only quantities Wix has a price for. The stepper walks this list, so
+ * it cannot land on a number with no bundle behind it. */
+const PACKS = [1, 2, 3, 5];
+
 function aud(n) {
-  const v = Math.round(n * 100) / 100;
-  return Number.isInteger(v) ? `$${v}` : `$${v.toFixed(2)}`;
+  if (n == null || !CFG.currency) return null;
+  try {
+    return new Intl.NumberFormat("en-AU", {
+      style: "currency",
+      currency: CFG.currency,
+    }).format(Number(n));
+  } catch {
+    return null;
+  }
 }
 
 function packPrice(n) {
   return BUNDLES?.packs?.[n] ?? null;
 }
 
-// Same aeroplane, silent: the words "Free shipping" sit right beside it.
-const PLANE_ICON = PLANE_SVG.replace(
-  'role="img" aria-label="Free shipping"><title>Free shipping</title>',
-  'aria-hidden="true">'
-);
+/* --- the two choices --- */
 
-function stepPairs() {
-  // Main offer is the 2-pack (selected by default, strongest emphasis). The
-  // 5-pack is the value anchor, kept last so $115 isn't the first price seen.
-  const single = BUNDLES?.single;
-  const delivered1 = single ? single.price + single.shipping : null;
-  const two = packPrice(2);
-  const rows = [
-    { n: 1, label: "1 pair", note: "One pair to try" },
-    { n: 2, label: "2 pairs", tag: "Recommended", main: true, note: "One for your everyday shoes. One for going out." },
-    { n: 3, label: "3 pairs", note: "Sneakers, boots and work shoes" },
-    { n: 5, label: "5 pairs", tag: "Best value", note: "One in every pair you own" },
-  ];
-  const priceHtml = (r) => {
-    const total = packPrice(r.n);
-    if (total == null) return "";
-    if (r.n === 1 && single) {
-      return `<span class="pair-price"><strong>${aud(single.price)}</strong><span>+ ${aud(
-        single.shipping
-      )} shipping</span></span>`;
-    }
-    return `<span class="pair-price"><strong>${aud(total)}</strong><span>${aud(
-      total / r.n
-    )} per pair</span></span>`;
-  };
-  const shipHtml = (r) =>
-    r.n >= 2
-      ? `<span class="pair-free">${PLANE_ICON}Free shipping</span>`
-      : delivered1
-      ? `<span class="pair-free is-paid">${aud(delivered1)} delivered</span>`
-      : "";
-  const pitch =
-    delivered1 && two
-      ? `<p class="pairs-pitch">One pair is <strong>${aud(delivered1)}</strong> delivered. Get two for just <strong>${aud(
-          two - delivered1
-        )}</strong> more.</p>`
-      : "";
+function liftFace(c) {
+  const l = liftFor(c.label);
+  if (!l) return text(c.label);
+  return (
+    `<span class="opt-figure">${text(l.inch)}</span>` +
+    `<span class="opt-sub">${text(l.cm)} &middot; ${text(l.name)}</span>`
+  );
+}
+
+function sizeFace(c) {
+  return `<span class="opt-figure">${text(sizeLabel(c.label))}</span>`;
+}
+
+function optionButtons(o, group, face) {
+  if (!o) return "";
+  const cls = group === "size" ? "opt-grid opt-grid-size" : "opt-grid";
+  return `<div class="${cls}" role="radiogroup" aria-label="${text(o.name)}">${o.choices
+    .map(
+      (c) => `
+          <label class="opt">
+            <input ${choiceInput(o, c, group)}>
+            <span class="opt-face">${face(c)}</span>
+          </label>`
+    )
+    .join("")}</div>`;
+}
+
+/* --- the page --- */
+
+const SHOTS = [
+  ["assets/img/cat-lift-13.jpg", "The Daily insole in profile, 0.5 inch of lift."],
+  ["assets/img/cat-lift-20.jpg", "The Air insole in profile, 0.78 inch of lift."],
+  ["assets/img/cat-lift-29.jpg", "The Max insole in profile, 1.15 inch of lift."],
+  ["assets/img/underside.jpg", "The green perforated underside of two insoles."],
+  ["assets/img/top-and-underside.jpg", "Both faces: grey textured top, green underside."],
+];
+
+function productPage() {
   return `
-    <div class="flow-step" data-step="2" hidden>
-      <h3 class="flow-title" tabindex="-1">How many pairs?</h3>
-      ${pitch}
-      <fieldset class="choice-group">
-        <legend class="sr-only">Pairs</legend>
-        <div class="pair-list">
-          ${rows
-            .map(
-              (r) => `
-            <label class="choice pair${r.main ? " is-main" : ""}">
-              <input type="radio" name="qty" value="${r.n}"${r.n === state.qty ? " checked" : ""}>
-              <span class="choice-face">
-                ${
-                  r.tag
-                    ? `<span class="pair-tag">${r.tag}${
-                        r.n === 5 && packPrice(5) ? ` — ${aud(packPrice(5) / 5)}/pair` : ""
-                      }</span>`
-                    : ""
-                }
-                <span class="pair-top">
-                  <span class="pair-name">${r.label}</span>
-                  ${priceHtml(r)}
-                </span>
-                <span class="pair-bottom">
-                  <span class="pair-note">${r.note}</span>
-                  ${shipHtml(r)}
-                </span>
-              </span>
-            </label>`
-            )
-            .join("")}
+    <div class="pdp">
+      <div class="pdp-media">
+        <div class="pdp-main">
+          <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
+               width="1200" height="1200" decoding="async">
         </div>
-      </fieldset>
-      <p class="choice-help">Every pair in a pack comes in the lift and size you picked.</p>
-    </div>`;
-}
-
-function stepReview() {
-  return `
-    <div class="flow-step" data-step="3" hidden>
-      <h3 class="flow-title" tabindex="-1">Your order.</h3>
-      <dl class="review">
-        <div><dt>Lift</dt><dd id="rv-lift"></dd><button type="button" class="flow-change" data-go="#lift">Change</button></div>
-        <div><dt>Size</dt><dd id="rv-size"></dd><button type="button" class="flow-change" data-go="#size">Change</button></div>
-        <div><dt>Pairs</dt><dd id="rv-pairs"></dd><button type="button" class="flow-change" data-go="#pairs">Change</button></div>
-      </dl>
-      <div class="quote" id="quote" aria-live="polite">
-        <div class="quote-row"><span id="q-items-label">Pairs</span><span id="q-items">—</span></div>
-        <div class="quote-row" id="q-disc-row" hidden><span>Welcome discount</span><span id="q-disc"></span></div>
-        <div class="quote-row"><span>Shipping</span><span id="q-ship">—</span></div>
-        <div class="quote-row is-total"><span>Total (AUD)</span><span id="q-total">—</span></div>
-        <p class="fineprint quote-note" id="q-note">Calculating your total…</p>
+        <div class="pdp-thumbs">${SHOTS.map(
+          ([src, alt], i) => `
+          <button type="button" class="pdp-thumb${i === 0 ? " is-on" : ""}"
+                  data-src="${src}" data-alt="${text(alt)}"
+                  aria-label="${text(alt)}">
+            <img src="${src}" alt="" width="1200" height="1200" loading="lazy" decoding="async">
+          </button>`
+        ).join("")}</div>
+        <p class="pdp-tagline">A little height. A lot of confidence.</p>
       </div>
-      <ul class="buy-assure">
-        <li><svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2"></path></svg><span><strong>Arrives in 5–12 business days</strong>, with tracking emailed when it ships</span></li>
-        <li><svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2"></path></svg>Secure checkout</li>
-        <li><svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="currentColor" stroke-width="2"></path></svg><span>Questions? <a href="mailto:support@blaxland.co">support@blaxland.co</a></span></li>
-      </ul>
-      <p class="fineprint">
-        All prices in Australian dollars, confirmed at checkout with any
-        shipping. We ship within Australia only. Lift is the insole's thickness
-        at the heel, not a measurement of how much taller you will stand —
-        see the <a href="faq.html">FAQ</a>.
-      </p>
-    </div>`;
+
+      <div class="pdp-buy">
+        <p class="eyebrow">Height insoles</p>
+        <h3 class="pdp-name">BLAXLAND AIR</h3>
+        <p class="pdp-sub">A discreet lift inside the shoes you already wear.</p>
+        <p class="pdp-price" id="pdp-price">&nbsp;</p>
+        <p class="pdp-unit">1 pair &middot; 2 insoles</p>
+
+        <h4 class="pdp-step">1. Choose your height</h4>
+        ${optionButtons(flow.liftOpt, "lift", liftFace)}
+        <p class="pdp-hint">
+          The figure is the thickness of the insole at the heel, not a
+          measurement of how tall you will stand.
+        </p>
+
+        <h4 class="pdp-step">
+          2. Choose your size
+          <a class="pdp-guide" href="faq.html">Size guide</a>
+        </h4>
+        <p class="pdp-hint pdp-hint-top">Australian men's</p>
+        ${optionButtons(flow.sizeOpt, "size", sizeFace)}
+        <p class="pdp-hint">Between sizes? Size up and trim the toe to fit.</p>
+
+        <div class="pdp-pairs">
+          <span class="pdp-pairs-label">Pairs</span>
+          <div class="pdp-stepper">
+            <button type="button" class="pdp-qty" id="qty-down" aria-label="Fewer pairs">&minus;</button>
+            <span class="pdp-qty-now" id="qty-now" aria-live="polite">1</span>
+            <button type="button" class="pdp-qty" id="qty-up" aria-label="More pairs">+</button>
+          </div>
+          <span class="pdp-pairs-note" id="qty-note"></span>
+        </div>
+
+        <p class="pdp-selected" id="pdp-selected">Choose a height and a size.</p>
+      </div>
+    </div>
+
+    <section class="pdp-how">
+      <h3>Extra height, made simple.</h3>
+      <ol class="pdp-how-steps">
+        <li><strong>Choose your lift</strong><span>Three heights. One pair in every pack.</span></li>
+        <li><strong>Trim to fit</strong><span>Lay your old insole on top and cut to match.</span></li>
+        <li><strong>Slip them in</strong><span>They sit where your old insole was.</span></li>
+      </ol>
+      <p class="pdp-hint">Choose shoes with enough room for the extra heel height.</p>
+    </section>`;
 }
 
-/* --- step logic --- */
+/* --- state on the page --- */
 
-function stepDone(i) {
-  if (i === 0) return Boolean(flow.liftOpt && state.selection[flow.liftOpt.name]);
-  if (i === 1) {
-    const need = [flow.sizeOpt, ...flow.otherOpts].filter(Boolean);
-    return need.every((o) => state.selection[o.name]);
+function setShot(src, alt) {
+  const img = el("#pdp-img");
+  if (!img || !src) return;
+  img.src = src;
+  if (alt) img.alt = alt;
+  document.querySelectorAll(".pdp-thumb").forEach((b) =>
+    b.classList.toggle("is-on", b.dataset.src === src)
+  );
+}
+
+/* Picking a height swaps the photograph to that height, which is the whole
+ * reason the three were shot from the same distance on the same baseline. */
+function shotForLift(label) {
+  const l = liftFor(label);
+  if (!l) return null;
+  const mm = String(l.mm).split(".")[0];
+  return SHOTS.find(([src]) => src.indexOf("cat-lift-" + mm) > -1) || null;
+}
+
+function chosen(opt) {
+  return opt ? state.selection[opt.name] : null;
+}
+
+function ready() {
+  return Boolean(chosen(flow.liftOpt) && chosen(flow.sizeOpt));
+}
+
+function setQty(n) {
+  state.qty = PACKS.indexOf(n) > -1 ? n : 1;
+  const now = el("#qty-now");
+  if (now) now.textContent = String(state.qty);
+  const i = PACKS.indexOf(state.qty);
+  const down = el("#qty-down");
+  const up = el("#qty-up");
+  if (down) down.disabled = i <= 0;
+  if (up) up.disabled = i >= PACKS.length - 1;
+  const note = el("#qty-note");
+  if (note) {
+    note.textContent =
+      state.qty > 1 ? "Free shipping" : "Shipping " + (aud(BUNDLES?.single?.shipping) || "");
   }
-  if (i === 2) return [1, 2, 3, 5].includes(state.qty);
-  return true;
-}
-
-function furthestAllowed() {
-  for (let i = 0; i < 3; i++) if (!stepDone(i)) return i;
-  return 3;
+  updateActions();
 }
 
 function updateActions() {
-  const next = el("#flow-next");
   const buy = el("#buy");
-  if (!next || !buy) return;
-  const last = flow.step === 3;
-  next.hidden = last;
-  buy.hidden = !last;
-  if (!last) {
-    next.textContent = NEXT_LABEL[flow.step];
-    next.disabled = !stepDone(flow.step);
+  const sel = el("#pdp-selected");
+  const lift = chosen(flow.liftOpt);
+  const size = chosen(flow.sizeOpt);
+
+  if (lift) {
+    const shot = shotForLift(lift.label);
+    if (shot) setShot(shot[0], shot[1]);
   }
-  const msg = el("#shop-msg");
-  if (msg && !last) msg.textContent = "";
-}
 
-function updateProgress() {
-  const count = el("#flow-count");
-  if (count) count.textContent = `Step ${flow.step + 1} of 4`;
-  document.querySelectorAll("#flow-progress li").forEach((li, i) => {
-    li.classList.toggle("is-done", i < flow.step);
-    li.classList.toggle("is-current", i === flow.step);
-  });
-}
+  if (sel) {
+    if (!ready()) {
+      sel.textContent = !lift ? "Choose a height and a size." : "Now choose your size.";
+    } else {
+      const l = liftFor(lift.label);
+      sel.textContent =
+        `Selected: ${l ? l.inch + " (" + l.cm + ")" : lift.label}` +
+        ` · AU ${sizeLabel(size.label)}` +
+        ` · ${state.qty} ${state.qty === 1 ? "pair" : "pairs"}`;
+    }
+  }
 
-function updateReview() {
-  const sel = state.selection;
-  const lift = flow.liftOpt && sel[flow.liftOpt.name];
-  const size = flow.sizeOpt && sel[flow.sizeOpt.name];
-  const liftSpec = lift ? liftFor(lift.label) : null;
-  const set = (id, v) => {
-    const n = el(id);
-    if (n) n.textContent = v;
-  };
-  set(
-    "#rv-lift",
-    lift
-      ? `${liftSpec?.name ? liftSpec.name + " · " : ""}${liftSpec?.inch || lift.label}`
-      : "—"
-  );
-  set("#rv-size", size ? sizeLabel(size.label) : "—");
-  set("#rv-pairs", state.qty === 1 ? "1 pair" : `${state.qty} pairs`);
-  quoteOrder();
+  if (buy) {
+    buy.hidden = false;
+    const can = ready();
+    buy.setAttribute("aria-disabled", can ? "false" : "true");
+    const total = state.total != null ? aud(state.total) : aud(packPrice(state.qty));
+    buy.textContent = can && total ? `Checkout — ${total}` : "Checkout";
+  }
+
+  if (ready()) quoteOrder();
 }
 
 /* --- the total, from Wix ---
@@ -823,14 +625,9 @@ function wixMoney(v) {
 
 async function quoteOrder() {
   const seq = ++quoteSeq;
-  const set = (id, v) => {
-    const n = el(id);
-    if (n) n.textContent = v;
-  };
-  set("#q-items-label", state.qty === 1 ? "1 pair" : `${state.qty} pairs`);
-  ["#q-items", "#q-ship", "#q-total"].forEach((id) => set(id, "…"));
-  set("#q-note", "Calculating your total…");
-  const discRow = el("#q-disc-row");
+  const price = el("#pdp-price");
+  const buy = el("#buy");
+  if (price) price.textContent = "…";
   try {
     await prepareCart();
     const t = await state.client.currentCart.estimateCurrentCartTotals({
@@ -838,90 +635,21 @@ async function quoteOrder() {
     });
     if (seq !== quoteSeq) return; // a newer choice is already being priced
     const p = t.priceSummary || {};
-    const disc = Number(p.discount?.amount || 0);
-    const ship = Number(p.shipping?.amount || 0);
-    set("#q-items", wixMoney(p.subtotal) || "—");
-    if (discRow) discRow.hidden = !(disc > 0);
-    if (disc > 0) set("#q-disc", `−${wixMoney(p.discount)}`);
-    set("#q-ship", ship > 0 ? wixMoney(p.shipping) : "Free");
-    set("#q-total", wixMoney(p.total) || "—");
     state.total = Number(p.total?.amount) || null;
-    set("#q-note", "Calculated by our checkout for delivery within Australia.");
+    if (price) price.textContent = wixMoney(p.total) || "—";
+    if (buy && ready()) buy.textContent = `Checkout — ${wixMoney(p.total) || ""}`.trim();
+    const note = el("#qty-note");
+    if (note) {
+      const ship = Number(p.shipping?.amount || 0);
+      note.textContent = ship > 0 ? `Shipping ${wixMoney(p.shipping)}` : "Free shipping";
+    }
   } catch (err) {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
-    ["#q-items", "#q-ship", "#q-total"].forEach((id) => set(id, "—"));
-    if (discRow) discRow.hidden = true;
-    set("#q-note", err?.message?.includes("stock") ? err.message : "Your total will show at checkout, before you pay.");
+    // A missing price is correct behaviour. Wix decides what is charged and
+    // shows it at checkout; guessing here would be inventing a number.
+    if (price) price.textContent = aud(packPrice(state.qty)) || "—";
   }
-}
-
-function showStep(target, animate) {
-  const steps = [...document.querySelectorAll("#shop .flow-step")];
-  if (!steps.length) return;
-  const from = flow.step;
-  const cur = steps[from];
-  const next = steps[target];
-  flow.step = target;
-  if (target === 0 && !height.touched) requestAnimationFrame(positionWheels);
-  updateProgress();
-  updateActions();
-  if (target === 3) updateReview();
-  // Product screen is open. tracking.js sends this once per page load.
-  track("viewContent", { value: BUNDLES?.single?.price, qty: 1 });
-
-  const body = el("#flow-body");
-  if (cur === next || !animate || prefersReducedMotion()) {
-    steps.forEach((s, i) => (s.hidden = i !== target));
-    if (body) body.scrollTop = 0;
-    return;
-  }
-
-  // Slide in the direction of travel: forward moves left, back moves right.
-  const dir = target > from ? 1 : -1;
-  const ease = "cubic-bezier(.22,.61,.36,1)";
-  steps.forEach((s, i) => {
-    if (s !== cur && s !== next) s.hidden = true;
-  });
-  cur.animate(
-    [
-      { transform: "translateX(0)", opacity: 1 },
-      { transform: `translateX(${-dir * 32}%)`, opacity: 0 },
-    ],
-    { duration: 220, easing: ease }
-  ).onfinish = () => {
-    cur.hidden = true;
-    if (body) body.scrollTop = 0;
-    next.hidden = false;
-    next.animate(
-      [
-        { transform: `translateX(${dir * 32}%)`, opacity: 0 },
-        { transform: "translateX(0)", opacity: 1 },
-      ],
-      { duration: 320, easing: ease }
-    );
-    next.querySelector(".flow-title")?.focus({ preventScroll: true });
-  };
-}
-
-function handleRoute(hash, animate) {
-  if (!el("#shop .flow-step")) return;
-  const name = hash === "#order" ? "lift" : String(hash || "").slice(1);
-  const want = STEPS.indexOf(name);
-  if (want < 0) return; // home: site.js has closed the screen
-  const allowed = Math.min(want, furthestAllowed());
-  if (allowed !== want) window.blxNav?.replace(`#${STEPS[allowed]}`);
-  showStep(allowed, animate);
-}
-
-function goNext() {
-  if (!stepDone(flow.step) || flow.step >= 3) return;
-  window.blxNav?.go(`#${STEPS[flow.step + 1]}`);
-}
-
-function goBack() {
-  if (flow.step > 0) window.blxNav?.back(`#${STEPS[flow.step - 1]}`);
-  else window.blxNav?.back();
 }
 
 function renderProduct(prod) {
@@ -937,7 +665,7 @@ function renderProduct(prod) {
     return;
   }
 
-  mount.innerHTML = stepLift(prod) + stepSize() + stepPairs() + stepReview();
+  mount.innerHTML = productPage();
 
   mount.querySelectorAll("input[data-option]").forEach((input) =>
     input.addEventListener("change", () => {
@@ -950,31 +678,32 @@ function renderProduct(prod) {
         label: input.dataset.label,
       };
       updateActions();
-      updateHeight();
     })
-  );
-  mount.querySelectorAll('input[name="qty"]').forEach((input) =>
-    input.addEventListener("change", () => {
-      if (input.checked) state.qty = Number(input.value) || 1;
-      updateActions();
-    })
-  );
-  initWheels();
-  mount.querySelectorAll(".flow-change").forEach((b) =>
-    b.addEventListener("click", () => window.blxNav?.go(b.dataset.go))
   );
 
-  /* Choosing a lift from the hero.
+  mount.querySelectorAll(".pdp-thumb").forEach((b) =>
+    b.addEventListener("click", () => setShot(b.dataset.src, b.dataset.alt))
+  );
+
+  const stepQty = (dir) => {
+    const i = PACKS.indexOf(state.qty);
+    const next = PACKS[Math.max(0, Math.min(PACKS.length - 1, i + dir))];
+    if (next !== state.qty) setQty(next);
+  };
+  el("#qty-up")?.addEventListener("click", () => stepQty(1));
+  el("#qty-down")?.addEventListener("click", () => stepQty(-1));
+
+  /* Choosing a height from the hero.
    *
    * The hero panels are links carrying the Wix label they stand for. Rather
-   * than invent a second way to select, this drives the same radio the
-   * visitor would have tapped and lets the existing change handler do the
-   * rest, then moves them on to size — "take me to that one" means arriving
-   * with it already chosen, not arriving at the chooser.
+   * than invent a second way to select, this ticks the same radio the visitor
+   * would have tapped and lets the existing change handler do the rest. With
+   * the page no longer a walk, that is the whole job — they arrive on the
+   * product with their height already chosen and the photograph showing it.
    *
-   * It is also exposed for the case where the hero is clicked before the
-   * storefront has finished loading: site.js leaves the label in
-   * sessionStorage and it is applied here the moment the steps exist. */
+   * Exposed for the case where the hero is tapped before the storefront has
+   * loaded: site.js leaves the label in sessionStorage and it is applied the
+   * moment the page exists. */
   window.blxPickLift = function (label) {
     const input = [...mount.querySelectorAll('input[name="lift"][data-option]')].find(
       (i) => i.dataset.label === label
@@ -984,7 +713,7 @@ function renderProduct(prod) {
       input.checked = true;
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
-    window.blxNav?.go("#size");
+    window.blxNav?.go("#order");
     return true;
   };
 
@@ -995,23 +724,20 @@ function renderProduct(prod) {
       window.blxPickLift(pending);
     }
   } catch {
-    /* private mode — they pick it on the screen like anyone else */
+    /* private mode — they pick it on the page like anyone else */
   }
 
-  el("#flow-next")?.addEventListener("click", goNext);
-  el("#flow-back")?.addEventListener("click", goBack);
   el("#buy")?.addEventListener("click", onBuy);
-  window.addEventListener("blx:route", (e) => handleRoute(e.detail?.hash, e.detail?.animate));
 
   // Live product in, static placeholder out.
   mount.hidden = false;
   const stat = el("#static-offers");
   if (stat) stat.hidden = true;
 
-  flow.step = 0;
-  updateProgress();
-  updateActions();
-  handleRoute(location.hash, false);
+  setQty(state.qty);
+  // The page is one screen now, so ViewContent fires on arrival rather than
+  // off a step transition that no longer exists.
+  track("viewContent", { value: packPrice(1), qty: 1 });
 }
 
 function showLoading() {
@@ -1025,9 +751,7 @@ function showLoading() {
     mount.innerHTML = `<p class="fineprint" style="margin:0">Loading…</p>`;
   }
   // The back arrow must work even before the product arrives.
-  el("#flow-back")?.addEventListener("click", () => {
-    if (!el("#shop .flow-step")) window.blxNav?.back();
-  });
+  el("#flow-back")?.addEventListener("click", () => window.blxNav?.back());
 }
 
 function fallback(message) {

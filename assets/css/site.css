@@ -1973,3 +1973,363 @@ html.no-anim .home-view {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ---------- the product page ----------
+   One screen on cream. The photograph, the two choices, the pairs and the
+   price all visible at once — it replaces a four-step walk that put three
+   gates between a visitor and the thing they came to buy.
+
+   Lime is the selected state and the button, and nothing else. It is never
+   text on this ground: #D8FF00 measures 1.02:1 against --paper, so a chosen
+   option is marked by its border and a lime wash behind INK text. */
+
+.flow {
+  background: var(--paper);
+}
+
+.flow-bar {
+  background: var(--paper);
+  border-bottom: 1px solid var(--paper-2);
+  color: var(--ink);
+}
+
+.flow-back {
+  color: var(--ink);
+}
+
+.flow-brand {
+  color: var(--ink);
+}
+
+.pdp {
+  display: grid;
+  gap: clamp(1.5rem, 5vw, 3rem);
+}
+
+@media (min-width: 56rem) {
+  .pdp {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* --- the photograph --- */
+
+.pdp-main {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.pdp-main img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdp-thumbs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.pdp-thumb {
+  padding: 0;
+  border: 1px solid var(--paper-2);
+  border-radius: 10px;
+  background: var(--paper);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.pdp-thumb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdp-thumb.is-on {
+  border-color: var(--ink);
+}
+
+.pdp-tagline {
+  margin: 1.1rem 0 0;
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 3.4vw, 1.8rem);
+  line-height: 1.15;
+}
+
+/* --- the buy column --- */
+
+.pdp-buy .eyebrow {
+  color: var(--ink-soft);
+}
+
+.pdp-name {
+  margin: 0.15rem 0 0.3rem;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7vw, 3rem);
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.pdp-sub {
+  margin: 0 0 1.1rem;
+  color: var(--ink-soft);
+}
+
+.pdp-price {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(1.7rem, 5vw, 2.3rem);
+  line-height: 1.1;
+}
+
+.pdp-unit {
+  margin: 0.1rem 0 1.5rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.pdp-step {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 0 0.6rem;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.pdp-guide {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.pdp-hint {
+  margin: 0.55rem 0 1.5rem;
+  color: var(--ink-soft);
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.pdp-hint-top {
+  margin: -0.3rem 0 0.6rem;
+}
+
+/* --- the choices --- */
+
+.opt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6rem;
+}
+
+.opt-grid-size {
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+}
+
+.opt {
+  display: block;
+}
+
+.opt input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opt-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 3.6rem;
+  padding: 0.55rem 0.4rem;
+  border: 1.5px solid var(--paper-2);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+@supports (corner-shape: squircle) {
+  .opt-face {
+    corner-shape: squircle;
+    border-radius: 15px;
+  }
+}
+
+.opt-face:hover {
+  border-color: var(--ink-soft);
+}
+
+/* Chosen: a lime wash with ink text, never lime text. */
+.opt input:checked + .opt-face {
+  border-color: var(--lime-ink);
+  background: hsl(69 100% 50% / 0.16);
+}
+
+.opt input:focus-visible + .opt-face {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.opt-figure {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.opt-sub {
+  color: var(--ink-soft);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* --- pairs --- */
+
+.pdp-pairs {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.pdp-pairs-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pdp-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid var(--paper-2);
+  border-radius: 12px;
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.pdp-qty {
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.pdp-qty:disabled {
+  color: var(--paper-2);
+  cursor: default;
+}
+
+.pdp-qty-now {
+  min-width: 2rem;
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+}
+
+.pdp-pairs-note {
+  color: var(--ink-soft);
+  font-size: 0.83rem;
+}
+
+.pdp-selected {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.pdp-ship {
+  margin: 0.5rem 0 0;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* --- how it works --- */
+
+.pdp-how {
+  margin-top: clamp(2.5rem, 7vw, 4rem);
+  padding-top: clamp(1.5rem, 5vw, 2.5rem);
+  border-top: 1px solid var(--paper-2);
+}
+
+.pdp-how h3 {
+  margin: 0 0 1.25rem;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(1.2rem, 4vw, 1.6rem);
+  font-weight: 700;
+}
+
+.pdp-how-steps {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+
+@media (min-width: 46rem) {
+  .pdp-how-steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.pdp-how-steps li {
+  counter-increment: how;
+  padding-left: 2.1rem;
+  position: relative;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.pdp-how-steps li::before {
+  content: counter(how);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.pdp-how-steps strong {
+  display: block;
+  color: var(--ink);
+}
+
+/* The sticky footer sits on cream too, and its top edge has to read against
+   it rather than against the dark page it used to float over. */
+.flow-actions {
+  background: var(--paper);
+  border-top: 1px solid var(--paper-2);
+}
+
+.flow-fallback,
+.flow-msg {
+  color: var(--ink-soft);
+}

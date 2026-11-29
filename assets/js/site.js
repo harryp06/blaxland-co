@@ -244,8 +244,9 @@
    * from the right over the home page. The address bar carries where you are
    * (#lift, #size, #pairs, #checkout), so the phone's back gesture and the
    * browser back button walk back through the steps and out to the home page.
-   * Old #order links still open it. shop.js listens for "blx:route" to move
-   * between steps; this file only opens and closes the screen. */
+   * It is one page now — every one of those hashes opens the same product
+   * screen, so old links and bookmarks still land somewhere sensible. This
+   * file only opens and closes it. */
 
   var SHOP_HASHES = ["#lift", "#order", "#size", "#pairs", "#checkout"];
   var root = document.documentElement;
