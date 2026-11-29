@@ -344,29 +344,44 @@ const LIFTS = {
          name: "Max", fit: "Roomy boots & high-tops", bar: "2.02rem" },
 };
 
-/* Keyed by whatever number is in the Wix label. Both the supplier's figures
- * and the measured ones resolve to the same lift, so renaming the option in
- * Wix can neither break the page nor change what is claimed — and until that
- * rename happens, a Wix label of "15mm" still prints the true 0.5". */
+/* Keyed by whatever number is in the Wix label, so the page states the
+ * measured figure whichever spelling the catalogue is carrying. */
 const LIFT_BY_LABEL = {
-  15: LIFTS.daily,
+  // what Wix carries today, renamed to the measured heights on 2026-11-29
   13: LIFTS.daily,
-  25: LIFTS.air,
   20: LIFTS.air,
+  29: LIFTS.max,
+  // the supplier's original labels, kept so a cached page still resolves
+  15: LIFTS.daily,
+  25: LIFTS.air,
   35: LIFTS.max,
+  // the measured figure written in full
   29.2: LIFTS.max,
 };
 
 function liftFor(label) {
   const m = String(label || "").match(/(\d+(?:\.\d+)?)\s*mm/i);
-  return m ? LIFT_BY_LABEL[Number(m[1])] || null : null;
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (LIFT_BY_LABEL[n]) return LIFT_BY_LABEL[n];
+
+  /* A label near a known lift but not identical to it. "29mm" against a
+   * table keyed on 29.2 is exactly what made the tallest option disappear:
+   * it fell through and printed the raw millimetres instead of 1.15".
+   * Rather than depend on every spelling being listed, anything within a
+   * millimetre and a half resolves to the lift it is plainly describing. */
+  let best = null;
+  let gap = Infinity;
+  for (const lift of Object.values(LIFTS)) {
+    const d = Math.abs(lift.mm - n);
+    if (d < gap) {
+      gap = d;
+      best = lift;
+    }
+  }
+  return gap <= 1.5 ? best : null;
 }
 
-// Wix holds sizes as EU bands ("41-42"). Australians know their AU size, so
-// the page shows AU men's sizes. AU men's = UK sizing; bands are made
-// continuous so every whole and half size from 2.5 to 10 lands in exactly one
-// band, rounding up (the insole trims down, it can't stretch). Brands' charts
-// differ by up to half a size — check against the sample's length.
 const EU_TO_AU = {
   "35-36": "2.5–3.5",
   "37-38": "4–5.5",
@@ -531,6 +546,12 @@ function productPage() {
 
         <p class="pdp-selected" id="pdp-selected">Pick your size.</p>
       </div>
+
+      <div class="pdp-checkout">
+        <a class="btn btn-block" id="buy" role="button" href="#checkout">Checkout</a>
+        <p class="fineprint pdp-ship">Shipping A$9.95 &middot; free on 2+ pairs &middot; Australia only</p>
+        <p class="fineprint flow-msg" id="shop-msg" role="status" aria-live="polite"></p>
+      </div>
     </div>`;
 }
 
@@ -594,7 +615,6 @@ function updateActions() {
   }
 
   if (buy) {
-    buy.hidden = false;
     const can = ready();
     buy.setAttribute("aria-disabled", can ? "false" : "true");
     const total = state.total != null ? aud(state.total) : aud(packPrice(state.qty));
@@ -765,8 +785,6 @@ function fallback(message) {
     mount.innerHTML = "";
   }
   if (stat) stat.hidden = false;
-  const actions = el("#flow-actions");
-  if (actions) actions.hidden = true;
 
   // Customers see the normal
   // page with its honest "Opening soon" buttons; the real reason goes to the

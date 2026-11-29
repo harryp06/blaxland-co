@@ -2010,17 +2010,37 @@ html.no-anim .home-view {
 /* The photograph is the first thing on the page. Everything that used to sit
    above it — the eyebrow, the product name, the pair count — was text between
    a visitor and a picture of what they are buying. */
+/* Choose, then see, then buy. On a phone the options come first, the
+   photograph of what has just been chosen follows, and the checkout is at the
+   end of the scroll — a visitor is walked into it rather than being shadowed
+   by a button from the moment they arrive. On a wide screen the photograph
+   sits alongside, where all three are visible at once. */
 .pdp {
   display: grid;
   gap: clamp(0.9rem, 3vw, 1.5rem);
+  grid-template-areas:
+    "buy"
+    "media"
+    "checkout";
 }
+
+.pdp-buy { grid-area: buy; }
+.pdp-media { grid-area: media; }
+.pdp-checkout { grid-area: checkout; }
 
 @media (min-width: 56rem) {
   .pdp {
     grid-template-columns: 1fr 1fr;
     column-gap: clamp(1.5rem, 5vw, 3rem);
+    grid-template-areas:
+      "media buy"
+      "media checkout";
     align-items: start;
   }
+}
+
+.pdp-checkout {
+  margin-top: 0.4rem;
 }
 
 /* --- the photograph --- */
@@ -2035,15 +2055,6 @@ html.no-anim .home-view {
   display: block;
   width: 100%;
   height: auto;
-  /* Capped so the photograph cannot eat the screen the choices need. */
-  max-height: 34vh;
-  object-fit: contain;
-}
-
-@media (min-width: 56rem) {
-  .pdp-main img {
-    max-height: none;
-  }
 }
 
 .pdp-thumbs {
@@ -2233,9 +2244,13 @@ html.no-anim .home-view {
 }
 
 .pdp-ship {
-  margin: 0.5rem 0 0;
+  margin: 0.55rem 0 0;
   color: var(--ink-soft);
   text-align: center;
+}
+
+.pdp-checkout .flow-msg:empty {
+  display: none;
 }
 
 /* The sticky footer sits on cream too, and its top edge has to read against
