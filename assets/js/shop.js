@@ -459,16 +459,22 @@ function optionButtons(o, group, face) {
 /* --- the page --- */
 
 const SHOTS = [
-  ["assets/img/cat-lift-13.jpg", "The Daily insole in profile, 0.5 inch of lift."],
-  ["assets/img/cat-lift-20.jpg", "The Air insole in profile, 0.78 inch of lift."],
-  ["assets/img/cat-lift-29.jpg", "The Max insole in profile, 1.15 inch of lift."],
-  ["assets/img/underside.jpg", "The green perforated underside of two insoles."],
-  ["assets/img/top-and-underside.jpg", "Both faces: grey textured top, green underside."],
+  ["assets/img/stacked-side.jpg", "A pair of BLAXLAND AIR insoles stacked and seen from the side, the green wedge visible under the grey top."],
+  ["assets/img/pair-three-quarter.jpg", "A pair of insoles at a three-quarter angle, grey textured top facing up."],
+  ["assets/img/g-lifts-row.jpg", "The three lifts staggered in a row, shortest to tallest."],
+  ["assets/img/top-and-underside.jpg", "Two insoles turned to show both faces: the grey top and the green underside."],
 ];
 
 function productPage() {
   return `
     <div class="pdp">
+      <div class="pdp-head">
+        <p class="eyebrow">Height insoles</p>
+        <h3 class="pdp-name">BLAXLAND AIR</h3>
+        <p class="pdp-price" id="pdp-price">&nbsp;</p>
+        <p class="pdp-unit">1 pair &middot; 2 insoles</p>
+      </div>
+
       <div class="pdp-media">
         <div class="pdp-main">
           <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
@@ -482,30 +488,18 @@ function productPage() {
             <img src="${src}" alt="" width="1200" height="1200" loading="lazy" decoding="async">
           </button>`
         ).join("")}</div>
-        <p class="pdp-tagline">A little height. A lot of confidence.</p>
       </div>
 
       <div class="pdp-buy">
-        <p class="eyebrow">Height insoles</p>
-        <h3 class="pdp-name">BLAXLAND AIR</h3>
-        <p class="pdp-sub">A discreet lift inside the shoes you already wear.</p>
-        <p class="pdp-price" id="pdp-price">&nbsp;</p>
-        <p class="pdp-unit">1 pair &middot; 2 insoles</p>
-
-        <h4 class="pdp-step">1. Choose your height</h4>
+        <h4 class="pdp-step">Height</h4>
         ${optionButtons(flow.liftOpt, "lift", liftFace)}
-        <p class="pdp-hint">
-          The figure is the thickness of the insole at the heel, not a
-          measurement of how tall you will stand.
-        </p>
+        <p class="pdp-hint">Thickness at the heel &mdash; not height gained.</p>
 
         <h4 class="pdp-step">
-          2. Choose your size
-          <a class="pdp-guide" href="faq.html">Size guide</a>
+          Size <span class="pdp-note">Australian men's</span>
         </h4>
-        <p class="pdp-hint pdp-hint-top">Australian men's</p>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
-        <p class="pdp-hint">Between sizes? Size up and trim the toe to fit.</p>
+        <p class="pdp-hint">Between sizes? Size up &mdash; they trim to fit.</p>
 
         <div class="pdp-pairs">
           <span class="pdp-pairs-label">Pairs</span>
@@ -517,18 +511,17 @@ function productPage() {
           <span class="pdp-pairs-note" id="qty-note"></span>
         </div>
 
-        <p class="pdp-selected" id="pdp-selected">Choose a height and a size.</p>
+        <p class="pdp-selected" id="pdp-selected">Pick your size.</p>
       </div>
     </div>
 
     <section class="pdp-how">
-      <h3>Extra height, made simple.</h3>
       <ol class="pdp-how-steps">
-        <li><strong>Choose your lift</strong><span>Three heights. One pair in every pack.</span></li>
-        <li><strong>Trim to fit</strong><span>Lay your old insole on top and cut to match.</span></li>
-        <li><strong>Slip them in</strong><span>They sit where your old insole was.</span></li>
+        <li><strong>Choose your lift</strong></li>
+        <li><strong>Trim to fit</strong></li>
+        <li><strong>Slip them in</strong></li>
       </ol>
-      <p class="pdp-hint">Choose shoes with enough room for the extra heel height.</p>
+      <p class="pdp-hint">Pick shoes with room for the extra heel.</p>
     </section>`;
 }
 
@@ -542,15 +535,6 @@ function setShot(src, alt) {
   document.querySelectorAll(".pdp-thumb").forEach((b) =>
     b.classList.toggle("is-on", b.dataset.src === src)
   );
-}
-
-/* Picking a height swaps the photograph to that height, which is the whole
- * reason the three were shot from the same distance on the same baseline. */
-function shotForLift(label) {
-  const l = liftFor(label);
-  if (!l) return null;
-  const mm = String(l.mm).split(".")[0];
-  return SHOTS.find(([src]) => src.indexOf("cat-lift-" + mm) > -1) || null;
 }
 
 function chosen(opt) {
@@ -584,14 +568,9 @@ function updateActions() {
   const lift = chosen(flow.liftOpt);
   const size = chosen(flow.sizeOpt);
 
-  if (lift) {
-    const shot = shotForLift(lift.label);
-    if (shot) setShot(shot[0], shot[1]);
-  }
-
   if (sel) {
     if (!ready()) {
-      sel.textContent = !lift ? "Choose a height and a size." : "Now choose your size.";
+      sel.textContent = lift ? "Pick your size." : "Pick a height.";
     } else {
       const l = liftFor(lift.label);
       sel.textContent =
@@ -704,24 +683,41 @@ function renderProduct(prod) {
    * Exposed for the case where the hero is tapped before the storefront has
    * loaded: site.js leaves the label in sessionStorage and it is applied the
    * moment the page exists. */
-  window.blxPickLift = function (label) {
-    const input = [...mount.querySelectorAll('input[name="lift"][data-option]')].find(
-      (i) => i.dataset.label === label
-    );
+  const liftInputs = [...mount.querySelectorAll('input[name="lift"][data-option]')];
+
+  function selectLift(label) {
+    const input = liftInputs.find((i) => i.dataset.label === label);
     if (!input) return false;
     if (!input.checked) {
       input.checked = true;
       input.dispatchEvent(new Event("change", { bubbles: true }));
     }
+    return true;
+  }
+
+  window.blxPickLift = function (label) {
+    if (!selectLift(label)) return false;
     window.blxNav?.go("#order");
     return true;
   };
 
+  /* Start on the middle height rather than nothing.
+   *
+   * An unselected set of options is a question the visitor has to answer
+   * before the page will tell them anything, and the middle lift is the one
+   * that suits the most shoes. They can still change it in one tap, and size
+   * is deliberately left open because guessing someone's shoe size would be
+   * worse than asking. Taken by position, not by label, so it survives the
+   * Wix option being renamed to the measured figures. */
+  const middle = liftInputs[Math.floor(liftInputs.length / 2)];
+  if (middle) selectLift(middle.dataset.label);
+
+  // A height chosen from the hero wins over that default.
   try {
     const pending = sessionStorage.getItem("blx_pick_lift");
     if (pending) {
       sessionStorage.removeItem("blx_pick_lift");
-      window.blxPickLift(pending);
+      selectLift(pending);
     }
   } catch {
     /* private mode — they pick it on the page like anyone else */

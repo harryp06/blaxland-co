@@ -2001,14 +2001,29 @@ html.no-anim .home-view {
   color: var(--ink);
 }
 
+/* On a phone: what it is and what it costs, then a compact photograph, then
+   the choices. The options have to be reachable without a long scroll past a
+   full-width square image, which is what pushed them off the first screen. */
 .pdp {
   display: grid;
-  gap: clamp(1.5rem, 5vw, 3rem);
+  gap: clamp(0.9rem, 3vw, 1.5rem);
+  grid-template-areas:
+    "head"
+    "media"
+    "buy";
 }
+
+.pdp-head { grid-area: head; }
+.pdp-media { grid-area: media; }
+.pdp-buy { grid-area: buy; }
 
 @media (min-width: 56rem) {
   .pdp {
     grid-template-columns: 1fr 1fr;
+    column-gap: clamp(1.5rem, 5vw, 3rem);
+    grid-template-areas:
+      "media head"
+      "media buy";
     align-items: start;
   }
 }
@@ -2025,13 +2040,29 @@ html.no-anim .home-view {
   display: block;
   width: 100%;
   height: auto;
+  /* Capped so the photograph cannot eat the screen the choices need. */
+  max-height: 34vh;
+  object-fit: contain;
+}
+
+@media (min-width: 56rem) {
+  .pdp-main img {
+    max-height: none;
+  }
 }
 
 .pdp-thumbs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
-  margin-top: 0.75rem;
+  margin-top: 0.6rem;
+  max-width: 19rem;
+}
+
+@media (min-width: 56rem) {
+  .pdp-thumbs {
+    max-width: none;
+  }
 }
 
 .pdp-thumb {
@@ -2051,14 +2082,6 @@ html.no-anim .home-view {
 
 .pdp-thumb.is-on {
   border-color: var(--ink);
-}
-
-.pdp-tagline {
-  margin: 1.1rem 0 0;
-  color: var(--ink);
-  font-family: var(--font-heading);
-  font-size: clamp(1.3rem, 3.4vw, 1.8rem);
-  line-height: 1.15;
 }
 
 /* --- the buy column --- */
@@ -2091,7 +2114,7 @@ html.no-anim .home-view {
 }
 
 .pdp-unit {
-  margin: 0.1rem 0 1.5rem;
+  margin: 0.1rem 0 0;
   color: var(--ink-soft);
   font-size: 0.9rem;
 }
@@ -2099,30 +2122,25 @@ html.no-anim .home-view {
 .pdp-step {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  margin: 0 0 0.6rem;
+  gap: 0.6rem;
+  margin: 0 0 0.5rem;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1.05rem;
   font-weight: 700;
 }
 
-.pdp-guide {
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
 .pdp-hint {
-  margin: 0.55rem 0 1.5rem;
+  margin: 0.45rem 0 1.1rem;
   color: var(--ink-soft);
   font-size: 0.83rem;
   line-height: 1.45;
 }
 
-.pdp-hint-top {
-  margin: -0.3rem 0 0.6rem;
+.pdp-note {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 400;
 }
 
 /* --- the choices --- */
@@ -2265,17 +2283,9 @@ html.no-anim .home-view {
 /* --- how it works --- */
 
 .pdp-how {
-  margin-top: clamp(2.5rem, 7vw, 4rem);
-  padding-top: clamp(1.5rem, 5vw, 2.5rem);
+  margin-top: clamp(1.75rem, 5vw, 2.75rem);
+  padding-top: clamp(1.25rem, 4vw, 2rem);
   border-top: 1px solid var(--paper-2);
-}
-
-.pdp-how h3 {
-  margin: 0 0 1.25rem;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: clamp(1.2rem, 4vw, 1.6rem);
-  font-weight: 700;
 }
 
 .pdp-how-steps {
@@ -2295,7 +2305,7 @@ html.no-anim .home-view {
 
 .pdp-how-steps li {
   counter-increment: how;
-  padding-left: 2.1rem;
+  padding-left: 2rem;
   position: relative;
   color: var(--ink-soft);
   font-size: 0.9rem;
