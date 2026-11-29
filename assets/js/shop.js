@@ -490,6 +490,42 @@ function shotForLift(label) {
   return LIFT_SHOTS[String(l.mm).split(".")[0]] || null;
 }
 
+/* --- what is actually in the box -----------------------------------------
+ *
+ * Harry identified these against the physical samples on 2026-11-29. Keyed by
+ * pack size and the heights in it, millimetres ascending, so [29,20] and
+ * [20,29] are the same box.
+ *
+ * ⚠️ Every one of the multi-pair photographs shows DIFFERENT heights — a
+ * two-pack is one 0.78" pair and one 1.15" pair, not two of the same. The Wix
+ * catalogue currently sells one height per order with a quantity discount, so
+ * two pairs there means four identical insoles. Until that is reconciled
+ * these multi-pair entries cannot be reached: nothing in the page can
+ * currently produce a two-height key. They are recorded here so the
+ * identification is not lost.
+ *
+ * A missing combination is null, never the nearest photograph. Showing a
+ * customer a box that is not the one they are buying is the whole reason this
+ * table exists. */
+const PACK_SHOTS = {
+  "1:13": ["assets/img/pack-1-13.jpg", "One pair of Boost insoles, 0.5 inch of lift."],
+  "1:20": ["assets/img/pack-1-20.jpg", "One pair of Air insoles, 0.78 inch of lift."],
+  "1:29": ["assets/img/pack-1-29.jpg", "One pair of Max insoles, 1.15 inch of lift."],
+  "2:20-29": ["assets/img/pack-2-20-29.jpg", "Two pairs: one Air at 0.78 inch and one Max at 1.15 inch."],
+  "2:13-20": ["assets/img/pack-2-13-20.jpg", "Two pairs: one Boost at 0.5 inch and one Air at 0.78 inch."],
+  "3:13-20-29": ["assets/img/pack-3-13-20-29.jpg", "Three pairs: Boost, Air and Max, 0.5, 0.78 and 1.15 inch."],
+
+  // Identified as missing by Harry, not merely unmapped:
+  "2:13-29": null, // no photograph of a 0.5 + 1.15 two-pack was taken
+  // Five-packs have no photograph at all — only three pairs exist to shoot.
+};
+
+function packShot(qty, mms) {
+  if (!qty || !mms || !mms.length) return null;
+  const key = qty + ":" + mms.slice().sort((a, b) => a - b).join("-");
+  return PACK_SHOTS[key] || null;
+}
+
 /* Slot 0 is replaced at runtime by whichever lift is chosen. */
 const SHOTS = [
   LIFT_SHOTS[20],
@@ -586,9 +622,14 @@ function updateActions() {
   const lift = chosen(flow.liftOpt);
   const size = chosen(flow.sizeOpt);
 
-  // The first thumbnail IS the chosen height, so it changes with it.
+  /* The first thumbnail is what is actually being bought: the photograph of
+   * this pack at these heights where one has been identified, and otherwise
+   * the profile of the chosen lift — which shows the height honestly and
+   * claims nothing about how many pairs are in the box. */
   if (lift) {
-    const shot = shotForLift(lift.label);
+    const spec = liftFor(lift.label);
+    const shot =
+      (spec && packShot(state.qty, [spec.mm])) || shotForLift(lift.label);
     const thumb = document.querySelector(".pdp-thumb");
     if (shot && thumb) {
       thumb.dataset.src = shot[0];
