@@ -1678,86 +1678,159 @@ html.no-anim .home-view {
   text-align: center;
 }
 
-/* ---------- hero: cream panel, three lifts cross-fading ----------
-   The opening view is now a light panel on the dark page. Type sits in --ink
-   on --paper (18.7:1) and the lime button stays the one loud thing. The three
-   side-on lifts cross-fade shortest-first, so the sequence itself shows what
-   the product does without a word of copy or a claim about height gained. */
+/* ---------- hero: cream, three lifts swiping through ----------
+   The opening view is a full-bleed cream field. The photographs were shot on
+   near-white and have been blended to --paper, so there is no seam between
+   the image and the page — the insole simply sits on the surface.
+
+   Each lift swipes out to the left as the next arrives from the right, on an
+   expo-out curve: most of the distance is covered immediately and the last
+   few pixels take almost half the duration, so it settles rather than stops. */
 
 .hero {
-  padding-inline: 1.25rem;
-}
-
-.hero-panel {
   background: var(--paper);
-  border-radius: var(--radius);
-  padding-block: clamp(2rem, 6vw, 3.25rem);
+  padding-inline: 0;
+  padding-block: 0 clamp(2.5rem, 8vw, 4rem);
+  justify-content: flex-start;
 }
 
-.hero-panel .eyebrow {
-  color: var(--ink-soft);
-}
-
-.hero-panel h1 {
-  color: var(--ink);
-}
-
-.hero-panel .lede {
-  color: var(--ink-soft);
-  margin-inline: auto;
+/* Full-bleed: the photo runs edge to edge and the toe leaves the frame. */
+.hero-stage {
+  width: 100%;
+  overflow: hidden;
 }
 
 .hero-carousel {
-  display: block;
   position: relative;
   width: 100%;
-  margin-top: clamp(1.5rem, 5vw, 2.25rem);
-  aspect-ratio: 1.7787;
-  border-radius: var(--radius);
-  background: var(--paper);
+  aspect-ratio: 1134 / 325;
   overflow: hidden;
-  color: inherit;
-  text-decoration: none;
 }
 
 .hero-slide {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  animation: heroLift 13.5s infinite;
-  animation-delay: calc(var(--i) * 4.5s);
+  transform: translateX(100%);
 }
 
-/* 4.5s a slide, roughly half a second of cross-fade at each handover. */
-@keyframes heroLift {
-  0% { opacity: 0; }
-  3.7% { opacity: 1; }
-  29.6% { opacity: 1; }
-  33.3% { opacity: 0; }
-  100% { opacity: 0; }
+/* Quick off the mark, then a long slow settle. */
+.hero-slide.is-in,
+.hero-slide.is-out {
+  transition: transform 1150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hero-slide-cap {
+.hero-slide.is-in {
+  transform: translateX(0);
+}
+
+.hero-slide.is-out {
+  transform: translateX(-100%);
+}
+
+/* The slide that has already left jumps back to the right with no animation,
+   or it would scroll backwards across the frame on its way to being next. */
+.hero-slide.is-next {
+  transform: translateX(100%);
+  transition: none;
+}
+
+.hero-ph {
+  height: 100%;
+  border-radius: 0;
+  background-color: var(--paper);
+}
+
+.hero-ph img {
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+
+/* ---------- the lift pointer ----------
+   A rule dropped from the heel and an arm running out to the figure. It is a
+   pointer, not a dimension bar: it says which thing the number belongs to,
+   and never implies that its length is the measurement. Built in markup so
+   the figure stays crisp, stays translatable, and stays auditable — a claim
+   about the product does not belong baked inside a JPEG.
+   --heel-x and --base-y are measured from each photograph. */
+
+.lift-pin {
   position: absolute;
-  left: 50%;
-  bottom: 0.35rem;
-  transform: translateX(-50%);
-  color: var(--ink);
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  left: calc(var(--heel-x) * 100%);
+  top: calc(var(--base-y) * 100%);
+  width: 0;
+  height: 0;
+}
+
+.lift-pin-rule {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: clamp(1.4rem, 5vw, 2.6rem);
+  background: var(--ink);
+}
+
+.lift-pin-arm {
+  position: absolute;
+  left: 0;
+  top: clamp(1.4rem, 5vw, 2.6rem);
+  width: clamp(1.2rem, 4vw, 2.4rem);
+  height: 1px;
+  background: var(--ink);
+  transform: translateX(-100%);
+}
+
+.lift-tag {
+  position: absolute;
+  left: calc(var(--heel-x) * 100% - clamp(1.6rem, 4.6vw, 3rem));
+  top: calc(var(--base-y) * 100% + clamp(1.4rem, 5vw, 2.6rem));
+  margin: 0;
+  transform: translate(-100%, -50%);
+  text-align: right;
+  line-height: 1.15;
   white-space: nowrap;
 }
 
-/* Motion is the whole point of the carousel, so when it is unwelcome the
-   first lift simply stays put rather than the panel sitting empty. */
+.lift-tag-figure {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(1.35rem, 4.4vw, 2.1rem);
+}
+
+.lift-tag-sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: clamp(0.62rem, 1.7vw, 0.78rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hero-copy {
+  margin-top: clamp(1.75rem, 5vw, 3rem);
+  text-align: center;
+}
+
+.hero-copy .eyebrow {
+  color: var(--ink-soft);
+}
+
+.hero-copy h1 {
+  color: var(--ink);
+}
+
+.hero-copy .lede {
+  color: var(--ink-soft);
+  margin-inline: auto;
+}
+
+/* No swiping when motion is unwelcome: the first lift simply stays. */
 @media (prefers-reduced-motion: reduce) {
   .hero-slide {
-    animation: none;
-    opacity: 0;
-  }
-  .hero-slide:first-child {
-    opacity: 1;
+    transition: none;
   }
 }
 
