@@ -458,10 +458,28 @@ function optionButtons(o, group, face) {
 
 /* --- the page --- */
 
+/* The first slot shows the height that is currently chosen, so the picture
+ * always matches the selection — including the middle lift the page opens on.
+ * These are the same photographs the hero uses, which is the point: they were
+ * shot from one distance on one baseline, so the only thing that changes
+ * between them is the lift. */
+const LIFT_SHOTS = {
+  13: ["assets/img/cat-lift-13.jpg", "The Daily insole in profile — 0.5 inch of lift."],
+  20: ["assets/img/cat-lift-20.jpg", "The Air insole in profile — 0.78 inch of lift."],
+  29: ["assets/img/cat-lift-29.jpg", "The Max insole in profile — 1.15 inch of lift."],
+};
+
+function shotForLift(label) {
+  const l = liftFor(label);
+  if (!l) return null;
+  return LIFT_SHOTS[String(l.mm).split(".")[0]] || null;
+}
+
+/* Slot 0 is replaced at runtime by whichever lift is chosen. */
 const SHOTS = [
-  ["assets/img/stacked-side.jpg", "A pair of BLAXLAND AIR insoles stacked and seen from the side, the green wedge visible under the grey top."],
+  LIFT_SHOTS[20],
+  ["assets/img/stacked-side.jpg", "A pair stacked and seen from the side, the green wedge visible under the grey top."],
   ["assets/img/pair-three-quarter.jpg", "A pair of insoles at a three-quarter angle, grey textured top facing up."],
-  ["assets/img/g-lifts-row.jpg", "The three lifts staggered in a row, shortest to tallest."],
   ["assets/img/top-and-underside.jpg", "Two insoles turned to show both faces: the grey top and the green underside."],
 ];
 
@@ -546,6 +564,22 @@ function updateActions() {
   const sel = el("#pdp-selected");
   const lift = chosen(flow.liftOpt);
   const size = chosen(flow.sizeOpt);
+
+  // The first thumbnail IS the chosen height, so it changes with it.
+  if (lift) {
+    const shot = shotForLift(lift.label);
+    const thumb = document.querySelector(".pdp-thumb");
+    if (shot && thumb) {
+      thumb.dataset.src = shot[0];
+      thumb.dataset.alt = shot[1];
+      thumb.setAttribute("aria-label", shot[1]);
+      const ti = thumb.querySelector("img");
+      if (ti) ti.src = shot[0];
+      // Only follow the selection when the visitor has not opened another
+      // picture — clicking a thumbnail should stick.
+      if (thumb.classList.contains("is-on")) setShot(shot[0], shot[1]);
+    }
+  }
 
   if (sel) {
     if (!ready()) {
