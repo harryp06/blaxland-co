@@ -273,7 +273,8 @@ section:first-of-type {
 
 .hero h1 em {
   font-style: italic;
-  color: var(--muted);
+  /* Colour is set by .hero-line-b em — --muted is tuned for the dark page and
+     washes out to near-nothing on cream. */
 }
 
 .hero .lede {
@@ -1679,112 +1680,134 @@ html.no-anim .home-view {
 }
 
 /* ---------- hero: cream, three lifts swiping through ----------
-   The opening view is a full-bleed cream field. The photographs were shot on
-   near-white and have been blended to --paper, so there is no seam between
-   the image and the page — the insole simply sits on the surface.
+   The insole sits in the middle of the screen with the headline wrapped
+   around it: "A Taller You," above, "by choice." below. That puts the product
+   where the eye lands instead of clipped to the top edge.
 
-   Each lift swipes out to the left as the next arrives from the right, on an
-   expo-out curve: most of the distance is covered immediately and the last
-   few pixels take almost half the duration, so it settles rather than stops. */
+   One track carries all three lifts side by side and slides as a single
+   strip, so no photograph is ever cut mid-frame. Each is whole, with cream
+   either side of it. Earlier the frame cropped the toe to force a bleed, and
+   the cut edge swept across the screen during every transition. */
 
 .hero {
   background: var(--paper);
   padding-inline: 0;
-  padding-block: 0 clamp(2.5rem, 8vw, 4rem);
-  justify-content: flex-start;
+  padding-block: clamp(1.5rem, 5vw, 2.5rem) clamp(2.5rem, 8vw, 4rem);
+  gap: 0;
 }
 
-/* Full-bleed: the photo runs edge to edge and the toe leaves the frame. */
+.hero .eyebrow,
+.hero .lede,
+.hero .hero-actions,
+.hero .hero-h1 {
+  padding-inline: 1.25rem;
+}
+
+.hero .eyebrow {
+  color: var(--ink-soft);
+}
+
+.hero-h1 {
+  margin: 0;
+}
+
+.hero-line-a,
+.hero-line-b {
+  display: block;
+}
+
+.hero-line-a {
+  color: var(--ink);
+}
+
+/* Blaxland green cannot be text on cream — #D8FF00 measures 1.0:1 against
+   --paper and is literally invisible. So the line wears the colour the way
+   the buy block's tags already do: lime on an ink ground, 18.2:1. */
+.hero-line-b {
+  margin-top: 0.15rem;
+}
+
+.hero-line-b em {
+  display: inline-block;
+  padding: 0.05em 0.42em 0.16em;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--lime);
+  font-style: italic;
+}
+
 .hero-stage {
   width: 100%;
   overflow: hidden;
+  margin-block: clamp(0.75rem, 3vw, 1.5rem);
 }
 
-.hero-carousel {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1134 / 325;
-  overflow: hidden;
-}
-
-.hero-slide {
-  position: absolute;
-  inset: 0;
-  transform: translateX(100%);
+.hero-track {
+  display: flex;
+  width: 300%;
+  transform: translateX(calc(var(--at, 0) * -33.3333%));
 }
 
 /* Quick off the mark, then a long slow settle. */
-.hero-slide.is-in,
-.hero-slide.is-out {
+.hero-track.is-moving {
   transition: transform 1150ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.hero-slide.is-in {
-  transform: translateX(0);
+.hero-panel {
+  width: 33.3333%;
+  flex: 0 0 33.3333%;
 }
 
-.hero-slide.is-out {
-  transform: translateX(-100%);
-}
-
-/* The slide that has already left jumps back to the right with no animation,
-   or it would scroll backwards across the frame on its way to being next. */
-.hero-slide.is-next {
-  transform: translateX(100%);
-  transition: none;
+/* The figure is the image's own box. The pointer hangs below it into this
+   padding, outside any clipping — the previous build put the pointer inside
+   the overflow-hidden frame and sliced the figure in half. */
+.hero-figure {
+  position: relative;
+  padding-bottom: clamp(3.2rem, 11vw, 5rem);
 }
 
 .hero-ph {
-  height: 100%;
   border-radius: 0;
   background-color: var(--paper);
-}
-
-.hero-ph img {
-  height: 100%;
-  object-fit: cover;
-  object-position: left center;
+  /* The pointer hangs below the photograph. .ph clips by default, which is
+     what sliced the figure in half last time; there are no rounded corners
+     here to protect, so let it spill into the figure's padding. */
+  overflow: visible;
 }
 
 /* ---------- the lift pointer ----------
    A rule dropped from the heel and an arm running out to the figure. It is a
-   pointer, not a dimension bar: it says which thing the number belongs to,
-   and never implies that its length is the measurement. Built in markup so
-   the figure stays crisp, stays translatable, and stays auditable — a claim
-   about the product does not belong baked inside a JPEG.
-   --heel-x and --base-y are measured from each photograph. */
+   pointer, not a dimension bar: it says which thing the number belongs to and
+   never implies that its own length is the measurement. Built in markup so
+   the figure stays crisp and auditable — a claim about the product does not
+   belong baked inside a JPEG. --heel-x and --base-y are measured from each
+   photograph, and are fractions of the image box, not of the figure. */
 
-.lift-pin {
+.lift-pin-rule,
+.lift-pin-arm {
   position: absolute;
-  left: calc(var(--heel-x) * 100%);
-  top: calc(var(--base-y) * 100%);
-  width: 0;
-  height: 0;
+  background: var(--ink);
 }
 
 .lift-pin-rule {
-  position: absolute;
-  left: 0;
-  top: 0;
+  left: calc(var(--heel-x) * 100%);
+  top: calc(var(--base-y) * 100%);
   width: 1px;
-  height: clamp(1.4rem, 5vw, 2.6rem);
-  background: var(--ink);
+  height: clamp(1.1rem, 4vw, 2rem);
 }
 
 .lift-pin-arm {
-  position: absolute;
-  left: 0;
-  top: clamp(1.4rem, 5vw, 2.6rem);
-  width: clamp(1.2rem, 4vw, 2.4rem);
+  left: calc(var(--heel-x) * 100%);
+  top: calc(var(--base-y) * 100% + clamp(1.1rem, 4vw, 2rem));
+  width: clamp(1rem, 3.5vw, 2rem);
   height: 1px;
-  background: var(--ink);
   transform: translateX(-100%);
 }
 
 .lift-tag {
   position: absolute;
-  left: calc(var(--heel-x) * 100% - clamp(1.6rem, 4.6vw, 3rem));
-  top: calc(var(--base-y) * 100% + clamp(1.4rem, 5vw, 2.6rem));
+  left: calc(var(--heel-x) * 100% - clamp(1.4rem, 4.2vw, 2.6rem));
+  top: calc(var(--base-y) * 100% + clamp(1.1rem, 4vw, 2rem));
   margin: 0;
   transform: translate(-100%, -50%);
   text-align: right;
@@ -1797,39 +1820,26 @@ html.no-anim .home-view {
   color: var(--ink);
   font-family: var(--font-body);
   font-weight: 700;
-  font-size: clamp(1.35rem, 4.4vw, 2.1rem);
+  font-size: clamp(1.3rem, 4.2vw, 2rem);
 }
 
 .lift-tag-sub {
   display: block;
   margin-top: 0.15rem;
   color: var(--ink-soft);
-  font-size: clamp(0.62rem, 1.7vw, 0.78rem);
+  font-size: clamp(0.6rem, 1.6vw, 0.75rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.hero-copy {
-  margin-top: clamp(1.75rem, 5vw, 3rem);
-  text-align: center;
-}
-
-.hero-copy .eyebrow {
-  color: var(--ink-soft);
-}
-
-.hero-copy h1 {
-  color: var(--ink);
-}
-
-.hero-copy .lede {
+.hero .lede {
   color: var(--ink-soft);
   margin-inline: auto;
 }
 
 /* No swiping when motion is unwelcome: the first lift simply stays. */
 @media (prefers-reduced-motion: reduce) {
-  .hero-slide {
+  .hero-track.is-moving {
     transition: none;
   }
 }

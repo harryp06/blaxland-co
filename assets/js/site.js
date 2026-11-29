@@ -25,21 +25,20 @@
   }
 
   /* ---------- hero: swipe through the three lifts ----------
-   * Three classes do the work and the easing lives in the stylesheet:
-   *   is-in    the lift on screen, at rest
-   *   is-out   the one leaving to the left
-   *   is-next  parked off to the right with transitions off, so it does not
-   *            travel backwards across the frame on its way round
+   * All three lifts sit side by side on one track and the track slides as a
+   * single strip, so no photograph is ever cut mid-frame. Position is one
+   * custom property; the easing lives in the stylesheet.
    *
-   * This is JavaScript rather than a keyframe loop for one reason: a loop
-   * keeps running when nobody is looking. The timer stops when the tab is
-   * hidden and when the hero scrolls out of view, so a phone left on the page
-   * is not animating into a flat battery. */
+   * JavaScript rather than a keyframe loop for one reason: a loop keeps
+   * running when nobody is looking. The timer stops when the tab is hidden
+   * and when the hero scrolls out of view, so a phone left on the page is
+   * not animating into a flat battery.
+   */
   (function heroLifts() {
-    var car = document.querySelector(".hero-carousel");
-    if (!car) return;
-    var slides = Array.prototype.slice.call(car.querySelectorAll(".hero-slide"));
-    if (slides.length < 2) return;
+    var track = document.querySelector(".hero-track");
+    if (!track) return;
+    var panels = track.querySelectorAll(".hero-panel").length;
+    if (panels < 2) return;
 
     var HOLD = 3600; // time at rest; the swipe itself is 1150ms in the CSS
     var at = 0;
@@ -47,17 +46,12 @@
     var onScreen = true;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    function paint() {
-      var prev = (at - 1 + slides.length) % slides.length;
-      slides.forEach(function (s, k) {
-        s.classList.remove("is-in", "is-out", "is-next");
-        s.classList.add(k === at ? "is-in" : k === prev ? "is-out" : "is-next");
-      });
-    }
-
     function step() {
-      at = (at + 1) % slides.length;
-      paint();
+      at = (at + 1) % panels;
+      // The class is added only once the first move happens, so the opening
+      // lift is in place on load rather than sliding in from nowhere.
+      track.classList.add("is-moving");
+      track.style.setProperty("--at", at);
     }
 
     function run() {
@@ -73,19 +67,17 @@
       timer = null;
     }
 
-    paint();
     run();
 
     document.addEventListener("visibilitychange", run);
-    reduce.addEventListener
-      ? reduce.addEventListener("change", run)
-      : reduce.addListener(run);
+    if (reduce.addEventListener) reduce.addEventListener("change", run);
+    else if (reduce.addListener) reduce.addListener(run);
 
     if (window.IntersectionObserver) {
       new IntersectionObserver(function (entries) {
         onScreen = entries[0].isIntersecting;
         run();
-      }).observe(car);
+      }).observe(track);
     }
   })();
 
