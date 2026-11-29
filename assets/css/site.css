@@ -47,6 +47,10 @@
      never text or a lone boundary on paper (1.0:1) — only an accent sitting
      on --ink, or a button wearing an ink border. */
   --paper: hsl(42 31% 94%);
+  /* The brand hue (69°) taken down until it is legible on cream. --lime
+     itself measures 1.02:1 against --paper — not low contrast, invisible.
+     This is the same green, dark enough to be text. */
+  --lime-ink: hsl(69 100% 22%);
   --paper-2: hsl(43 15% 86%);
   --ink-soft: hsl(40 6% 28%);
   --line: hsl(40 6% 50%);
@@ -309,10 +313,35 @@ section:first-of-type {
   text-decoration: none;
   cursor: pointer;
   transition: opacity 0.15s, background 0.15s;
+
+  /* Apple-style continuous curvature. 14px is the baseline every browser
+     gets; where corner-shape is supported the curve is continuous rather than
+     a circular arc, which reads tighter at the same number — so the radius
+     goes up to 18px to keep the roundness looking the same. The border,
+     background and focus ring all follow the element's own shape, so they
+     pick this up without being told. */
+  border-radius: 14px;
+}
+
+@supports (corner-shape: squircle) {
+  .btn {
+    corner-shape: squircle;
+    border-radius: 18px;
+  }
 }
 
 .btn:hover {
   opacity: 0.85;
+}
+
+/* The ring is two-tone because this button appears on both grounds: the inner
+   ink ring carries it on the cream hero (18.7:1) and the outer lime ring
+   carries it on the near-black page (17.1:1). box-shadow rather than outline,
+   because a shadow is clipped to the element's shape — including the squircle
+   — whereas outline support for corner-shape is not something to rely on. */
+.btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 5px var(--lime);
 }
 
 .btn-ghost {
@@ -1699,9 +1728,25 @@ html.no-anim .home-view {
 .hero .eyebrow,
 .hero .lede,
 .hero .hero-actions,
-.hero .hero-h1 {
+.hero-line-a,
+.hero-line-b {
   padding-inline: 1.25rem;
 }
+
+/* The headline sits above the product and finishes below it. display:contents
+   drops the h1 box out of the layout so its two lines become siblings of the
+   carousel and can be ordered around it, while staying one heading for a
+   screen reader. */
+.hero-h1 {
+  display: contents;
+}
+
+.hero .eyebrow { order: 1; }
+.hero-line-a { order: 2; }
+.hero-stage { order: 3; }
+.hero-line-b { order: 4; }
+.hero .lede { order: 5; }
+.hero .hero-actions { order: 6; }
 
 .hero .eyebrow {
   color: var(--ink-soft);
@@ -1720,19 +1765,16 @@ html.no-anim .home-view {
   color: var(--ink);
 }
 
-/* Blaxland green cannot be text on cream — #D8FF00 measures 1.0:1 against
-   --paper and is literally invisible. So the line wears the colour the way
-   the buy block's tags already do: lime on an ink ground, 18.2:1. */
+/* Green text, no box. --lime itself cannot be text on cream: #D8FF00 measures
+   1.02:1 against --paper, which is invisible rather than merely faint. This is
+   the same brand hue taken down to 22% lightness, where it reads at 4.9:1 and
+   passes AA at any size. */
 .hero-line-b {
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
 }
 
 .hero-line-b em {
-  display: inline-block;
-  padding: 0.05em 0.42em 0.16em;
-  border-radius: var(--radius);
-  background: var(--ink);
-  color: var(--lime);
+  color: var(--lime-ink);
   font-style: italic;
 }
 
@@ -1742,20 +1784,29 @@ html.no-anim .home-view {
   margin-block: clamp(0.75rem, 3vw, 1.5rem);
 }
 
+/* Four panels, not three: the first lift is repeated at the end so the strip
+   can always travel the same way. Running --at back to 0 would drag the whole
+   strip right and play the sequence backwards on every third step. Instead it
+   continues on to the copy, then jumps home with transitions off, which is
+   invisible because the copy and the destination are the same picture. */
 .hero-track {
   display: flex;
-  width: 300%;
-  transform: translateX(calc(var(--at, 0) * -33.3333%));
+  width: 400%;
+  transform: translateX(calc(var(--at, 0) * -25%));
+  /* Promote the strip to its own layer. Four large images sliding together is
+     exactly the case where the compositor otherwise repaints each frame. */
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 /* Quick off the mark, then a long slow settle. */
 .hero-track.is-moving {
-  transition: transform 1150ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 1400ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .hero-panel {
-  width: 33.3333%;
-  flex: 0 0 33.3333%;
+  width: 25%;
+  flex: 0 0 25%;
 }
 
 /* The figure is the image's own box. The pointer hangs below it into this

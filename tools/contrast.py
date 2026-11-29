@@ -34,6 +34,7 @@ PAIRS = [
     ("border on dark",       "--border",  "--bg",      1.0),
     # Buy block (light "paper" panel)
     ("buy: ink on paper",    "--ink",     "--paper",   4.5),
+    ("hero: deep lime on paper","--lime-ink","--paper",   4.5),
     ("buy: soft ink on paper","--ink-soft","--paper",  4.5),
     ("buy: soft ink on paper-2","--ink-soft","--paper-2",4.5),
     ("buy: option edge",     "--line",    "--paper",   3.0),

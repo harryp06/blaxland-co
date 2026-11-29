@@ -40,19 +40,33 @@
     var panels = track.querySelectorAll(".hero-panel").length;
     if (panels < 2) return;
 
-    var HOLD = 3600; // time at rest; the swipe itself is 1150ms in the CSS
+    var HOLD = 3600; // time at rest; the swipe itself is 1400ms in the CSS
+    var REAL = panels - 1; // the last panel is a copy of the first
     var at = 0;
     var timer = null;
     var onScreen = true;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+    /* Always travels the same way. --at only ever counts up, so every move is
+     * right to left. On reaching the copy of the first lift it jumps home with
+     * transitions off — the copy and the destination are the same picture, so
+     * there is nothing to see. Resetting --at to 0 while animating is what made
+     * the strip run backwards across all three. */
     function step() {
-      at = (at + 1) % panels;
-      // The class is added only once the first move happens, so the opening
+      at += 1;
+      // The class goes on only once the first move happens, so the opening
       // lift is in place on load rather than sliding in from nowhere.
       track.classList.add("is-moving");
       track.style.setProperty("--at", at);
     }
+
+    track.addEventListener("transitionend", function (e) {
+      if (e.propertyName !== "transform" || e.target !== track) return;
+      if (at < REAL) return;
+      track.classList.remove("is-moving");
+      at = 0;
+      track.style.setProperty("--at", 0);
+    });
 
     function run() {
       stop();
