@@ -296,6 +296,9 @@ section:first-of-type {
 /* ---------- buttons ---------- */
 
 .btn {
+  /* Suppresses the 300ms double-tap-to-zoom gesture, so a second tap lands as
+     a second tap rather than zooming the page. */
+  touch-action: manipulation;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2004,26 +2007,18 @@ html.no-anim .home-view {
 /* On a phone: what it is and what it costs, then a compact photograph, then
    the choices. The options have to be reachable without a long scroll past a
    full-width square image, which is what pushed them off the first screen. */
+/* The photograph is the first thing on the page. Everything that used to sit
+   above it — the eyebrow, the product name, the pair count — was text between
+   a visitor and a picture of what they are buying. */
 .pdp {
   display: grid;
   gap: clamp(0.9rem, 3vw, 1.5rem);
-  grid-template-areas:
-    "head"
-    "media"
-    "buy";
 }
-
-.pdp-head { grid-area: head; }
-.pdp-media { grid-area: media; }
-.pdp-buy { grid-area: buy; }
 
 @media (min-width: 56rem) {
   .pdp {
     grid-template-columns: 1fr 1fr;
     column-gap: clamp(1.5rem, 5vw, 3rem);
-    grid-template-areas:
-      "media head"
-      "media buy";
     align-items: start;
   }
 }
@@ -2066,6 +2061,7 @@ html.no-anim .home-view {
 }
 
 .pdp-thumb {
+  touch-action: manipulation;
   padding: 0;
   border: 1px solid var(--paper-2);
   border-radius: 10px;
@@ -2086,37 +2082,13 @@ html.no-anim .home-view {
 
 /* --- the buy column --- */
 
-.pdp-buy .eyebrow {
-  color: var(--ink-soft);
-}
-
-.pdp-name {
-  margin: 0.15rem 0 0.3rem;
-  color: var(--ink);
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 7vw, 3rem);
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
-
-.pdp-sub {
-  margin: 0 0 1.1rem;
-  color: var(--ink-soft);
-}
-
 .pdp-price {
-  margin: 0;
+  margin: 0 0 1.1rem;
   color: var(--ink);
   font-family: var(--font-body);
   font-weight: 700;
   font-size: clamp(1.7rem, 5vw, 2.3rem);
   line-height: 1.1;
-}
-
-.pdp-unit {
-  margin: 0.1rem 0 0;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
 }
 
 .pdp-step {
@@ -2155,6 +2127,39 @@ html.no-anim .home-view {
   grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
 }
 
+.opt-grid-pairs {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* Pills instead of a plus/minus stepper. Tapping the same small target twice
+   in quick succession is a double-tap, and a double-tap zooms the page — on
+   a stepper that is the normal way to use it, so the control fought the
+   person using it. A pill is one tap, and it has room for a badge. */
+.opt-badge {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--lime);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.opt-grid-pairs .opt-face {
+  position: relative;
+  overflow: visible;
+}
+
+.opt-grid-pairs {
+  margin-top: 0.55rem;
+}
+
 .opt {
   display: block;
 }
@@ -2168,6 +2173,7 @@ html.no-anim .home-view {
 }
 
 .opt-face {
+  touch-action: manipulation;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2220,54 +2226,6 @@ html.no-anim .home-view {
 
 /* --- pairs --- */
 
-.pdp-pairs {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  margin-bottom: 0.9rem;
-}
-
-.pdp-pairs-label {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.pdp-stepper {
-  display: inline-flex;
-  align-items: center;
-  border: 1.5px solid var(--paper-2);
-  border-radius: 12px;
-  background: var(--paper);
-  overflow: hidden;
-}
-
-.pdp-qty {
-  width: 2.6rem;
-  height: 2.6rem;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: 1.15rem;
-  cursor: pointer;
-}
-
-.pdp-qty:disabled {
-  color: var(--paper-2);
-  cursor: default;
-}
-
-.pdp-qty-now {
-  min-width: 2rem;
-  color: var(--ink);
-  font-weight: 700;
-  text-align: center;
-}
-
-.pdp-pairs-note {
-  color: var(--ink-soft);
-  font-size: 0.83rem;
-}
-
 .pdp-selected {
   margin: 0;
   color: var(--ink);
@@ -2278,58 +2236,6 @@ html.no-anim .home-view {
   margin: 0.5rem 0 0;
   color: var(--ink-soft);
   text-align: center;
-}
-
-/* --- how it works --- */
-
-.pdp-how {
-  margin-top: clamp(1.75rem, 5vw, 2.75rem);
-  padding-top: clamp(1.25rem, 4vw, 2rem);
-  border-top: 1px solid var(--paper-2);
-}
-
-.pdp-how-steps {
-  display: grid;
-  gap: 1rem;
-  margin: 0 0 0.75rem;
-  padding: 0;
-  list-style: none;
-  counter-reset: how;
-}
-
-@media (min-width: 46rem) {
-  .pdp-how-steps {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.pdp-how-steps li {
-  counter-increment: how;
-  padding-left: 2rem;
-  position: relative;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-}
-
-.pdp-how-steps li::before {
-  content: counter(how);
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--lime);
-  color: var(--ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.pdp-how-steps strong {
-  display: block;
-  color: var(--ink);
 }
 
 /* The sticky footer sits on cream too, and its top edge has to read against

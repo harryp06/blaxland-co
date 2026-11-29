@@ -465,16 +465,24 @@ const SHOTS = [
   ["assets/img/top-and-underside.jpg", "Two insoles turned to show both faces: the grey top and the green underside."],
 ];
 
+function pairPills() {
+  const BADGE = { 1: "Try me", 5: "Best value" };
+  return `<div class="opt-grid opt-grid-pairs" role="radiogroup" aria-label="Pairs">${PACKS.map(
+    (n) => `
+          <label class="opt">
+            <input type="radio" name="pairs" value="${n}"${n === state.qty ? " checked" : ""}>
+            <span class="opt-face">
+              ${BADGE[n] ? `<span class="opt-badge">${BADGE[n]}</span>` : ""}
+              <span class="opt-figure">${n}</span>
+              <span class="opt-sub">${n === 1 ? "pair" : "pairs"}</span>
+            </span>
+          </label>`
+  ).join("")}</div>`;
+}
+
 function productPage() {
   return `
     <div class="pdp">
-      <div class="pdp-head">
-        <p class="eyebrow">Height insoles</p>
-        <h3 class="pdp-name">BLAXLAND AIR</h3>
-        <p class="pdp-price" id="pdp-price">&nbsp;</p>
-        <p class="pdp-unit">1 pair &middot; 2 insoles</p>
-      </div>
-
       <div class="pdp-media">
         <div class="pdp-main">
           <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
@@ -491,38 +499,21 @@ function productPage() {
       </div>
 
       <div class="pdp-buy">
-        <h4 class="pdp-step">Height</h4>
+        <p class="pdp-price" id="pdp-price">&nbsp;</p>
+
+        <h4 class="pdp-step">Height <span class="pdp-note">at the heel</span></h4>
         ${optionButtons(flow.liftOpt, "lift", liftFace)}
-        <p class="pdp-hint">Thickness at the heel &mdash; not height gained.</p>
 
-        <h4 class="pdp-step">
-          Size <span class="pdp-note">Australian men's</span>
-        </h4>
+        <h4 class="pdp-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
-        <p class="pdp-hint">Between sizes? Size up &mdash; they trim to fit.</p>
+        <p class="pdp-hint">Between sizes? Size up. They trim to fit.</p>
 
-        <div class="pdp-pairs">
-          <span class="pdp-pairs-label">Pairs</span>
-          <div class="pdp-stepper">
-            <button type="button" class="pdp-qty" id="qty-down" aria-label="Fewer pairs">&minus;</button>
-            <span class="pdp-qty-now" id="qty-now" aria-live="polite">1</span>
-            <button type="button" class="pdp-qty" id="qty-up" aria-label="More pairs">+</button>
-          </div>
-          <span class="pdp-pairs-note" id="qty-note"></span>
-        </div>
+        <h4 class="pdp-step">Pairs</h4>
+        ${pairPills()}
 
         <p class="pdp-selected" id="pdp-selected">Pick your size.</p>
       </div>
-    </div>
-
-    <section class="pdp-how">
-      <ol class="pdp-how-steps">
-        <li><strong>Choose your lift</strong></li>
-        <li><strong>Trim to fit</strong></li>
-        <li><strong>Slip them in</strong></li>
-      </ol>
-      <p class="pdp-hint">Pick shoes with room for the extra heel.</p>
-    </section>`;
+    </div>`;
 }
 
 /* --- state on the page --- */
@@ -546,19 +537,7 @@ function ready() {
 }
 
 function setQty(n) {
-  state.qty = PACKS.indexOf(n) > -1 ? n : 1;
-  const now = el("#qty-now");
-  if (now) now.textContent = String(state.qty);
-  const i = PACKS.indexOf(state.qty);
-  const down = el("#qty-down");
-  const up = el("#qty-up");
-  if (down) down.disabled = i <= 0;
-  if (up) up.disabled = i >= PACKS.length - 1;
-  const note = el("#qty-note");
-  if (note) {
-    note.textContent =
-      state.qty > 1 ? "Free shipping" : "Shipping " + (aud(BUNDLES?.single?.shipping) || "");
-  }
+  state.qty = PACKS.indexOf(n) > -1 ? n : PACKS[0];
   updateActions();
 }
 
@@ -617,11 +596,6 @@ async function quoteOrder() {
     state.total = Number(p.total?.amount) || null;
     if (price) price.textContent = wixMoney(p.total) || "—";
     if (buy && ready()) buy.textContent = `Checkout — ${wixMoney(p.total) || ""}`.trim();
-    const note = el("#qty-note");
-    if (note) {
-      const ship = Number(p.shipping?.amount || 0);
-      note.textContent = ship > 0 ? `Shipping ${wixMoney(p.shipping)}` : "Free shipping";
-    }
   } catch (err) {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
@@ -664,13 +638,11 @@ function renderProduct(prod) {
     b.addEventListener("click", () => setShot(b.dataset.src, b.dataset.alt))
   );
 
-  const stepQty = (dir) => {
-    const i = PACKS.indexOf(state.qty);
-    const next = PACKS[Math.max(0, Math.min(PACKS.length - 1, i + dir))];
-    if (next !== state.qty) setQty(next);
-  };
-  el("#qty-up")?.addEventListener("click", () => stepQty(1));
-  el("#qty-down")?.addEventListener("click", () => stepQty(-1));
+  mount.querySelectorAll('input[name="pairs"]').forEach((input) =>
+    input.addEventListener("change", () => {
+      if (input.checked) setQty(Number(input.value));
+    })
+  );
 
   /* Choosing a height from the hero.
    *
