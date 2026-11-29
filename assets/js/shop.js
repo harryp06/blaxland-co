@@ -336,8 +336,8 @@ const prefersReducedMotion = () =>
  * Lift choices arrive from Wix labelled in mm. Customers think in inches, so
  * the card leads with inches and keeps the measurement underneath. */
 const LIFTS = {
-  daily: { mm: 13, inch: '0.5"', cm: "1.3 cm",
-           name: "Daily", fit: "Sneakers & low-tops", bar: "0.9rem" },
+  boost: { mm: 13, inch: '0.5"', cm: "1.3 cm",
+           name: "Boost", fit: "Sneakers & low-tops", bar: "0.9rem" },
   air: { mm: 20, inch: '0.78"', cm: "2.0 cm",
          name: "Air", fit: "Boots & high-tops", bar: "1.38rem" },
   max: { mm: 29.2, inch: '1.15"', cm: "2.9 cm",
@@ -348,11 +348,11 @@ const LIFTS = {
  * measured figure whichever spelling the catalogue is carrying. */
 const LIFT_BY_LABEL = {
   // what Wix carries today, renamed to the measured heights on 2026-11-29
-  13: LIFTS.daily,
+  13: LIFTS.boost,
   20: LIFTS.air,
   29: LIFTS.max,
   // the supplier's original labels, kept so a cached page still resolves
-  15: LIFTS.daily,
+  15: LIFTS.boost,
   25: LIFTS.air,
   35: LIFTS.max,
   // the measured figure written in full
@@ -479,7 +479,7 @@ function optionButtons(o, group, face) {
  * shot from one distance on one baseline, so the only thing that changes
  * between them is the lift. */
 const LIFT_SHOTS = {
-  13: ["assets/img/cat-lift-13.jpg", "The Daily insole in profile — 0.5 inch of lift."],
+  13: ["assets/img/cat-lift-13.jpg", "The Boost insole in profile — 0.5 inch of lift."],
   20: ["assets/img/cat-lift-20.jpg", "The Air insole in profile — 0.78 inch of lift."],
   29: ["assets/img/cat-lift-29.jpg", "The Max insole in profile — 1.15 inch of lift."],
 };
@@ -499,7 +499,7 @@ const SHOTS = [
 ];
 
 function pairPills() {
-  const BADGE = { 1: "Try me", 5: "Best value" };
+  const BADGE = { 2: "Recommended", 5: "Best value" };
   return `<div class="opt-grid opt-grid-pairs" role="radiogroup" aria-label="Pairs">${PACKS.map(
     (n) => `
           <label class="opt">
@@ -534,7 +534,7 @@ function productPage() {
       <div class="pdp-buy">
         <p class="pdp-price" id="pdp-price">&nbsp;</p>
 
-        <h4 class="pdp-step">Height <span class="pdp-note">at the heel</span></h4>
+        <h4 class="pdp-step">Height</h4>
         ${optionButtons(flow.liftOpt, "lift", liftFace)}
 
         <h4 class="pdp-step">Size <span class="pdp-note">Australian men's</span></h4>
