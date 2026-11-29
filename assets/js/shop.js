@@ -964,6 +964,40 @@ function renderProduct(prod) {
     b.addEventListener("click", () => window.blxNav?.go(b.dataset.go))
   );
 
+  /* Choosing a lift from the hero.
+   *
+   * The hero panels are links carrying the Wix label they stand for. Rather
+   * than invent a second way to select, this drives the same radio the
+   * visitor would have tapped and lets the existing change handler do the
+   * rest, then moves them on to size — "take me to that one" means arriving
+   * with it already chosen, not arriving at the chooser.
+   *
+   * It is also exposed for the case where the hero is clicked before the
+   * storefront has finished loading: site.js leaves the label in
+   * sessionStorage and it is applied here the moment the steps exist. */
+  window.blxPickLift = function (label) {
+    const input = [...mount.querySelectorAll('input[name="lift"][data-option]')].find(
+      (i) => i.dataset.label === label
+    );
+    if (!input) return false;
+    if (!input.checked) {
+      input.checked = true;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    window.blxNav?.go("#size");
+    return true;
+  };
+
+  try {
+    const pending = sessionStorage.getItem("blx_pick_lift");
+    if (pending) {
+      sessionStorage.removeItem("blx_pick_lift");
+      window.blxPickLift(pending);
+    }
+  } catch {
+    /* private mode — they pick it on the screen like anyone else */
+  }
+
   el("#flow-next")?.addEventListener("click", goNext);
   el("#flow-back")?.addEventListener("click", goBack);
   el("#buy")?.addEventListener("click", onBuy);

@@ -25,72 +25,199 @@
   }
 
   /* ---------- hero: swipe through the three lifts ----------
-   * All three lifts sit side by side on one track and the track slides as a
-   * single strip, so no photograph is ever cut mid-frame. Position is one
-   * custom property; the easing lives in the stylesheet.
+   * All three lifts sit side by side on one track, plus a fourth panel that
+   * repeats the first. The strip only ever travels one way: --at counts up,
+   * so every move is right to left, and on reaching the repeat it jumps home
+   * with transitions off — invisible, because the repeat and the destination
+   * are the same picture.
    *
-   * JavaScript rather than a keyframe loop for one reason: a loop keeps
-   * running when nobody is looking. The timer stops when the tab is hidden
-   * and when the hero scrolls out of view, so a phone left on the page is
-   * not animating into a flat battery.
+   * The visitor can drag it themselves. Once they do, the carousel stops
+   * advancing and stays stopped until they have left it alone for ten
+   * seconds, so it never drags a lift away from someone who is looking at it.
+   *
+   * JavaScript rather than a keyframe loop because a loop keeps running when
+   * nobody is looking: the timer also stops when the tab is hidden and when
+   * the hero scrolls out of view.
    */
   (function heroLifts() {
+    var stage = document.querySelector(".hero-stage");
     var track = document.querySelector(".hero-track");
-    if (!track) return;
+    if (!stage || !track) return;
     var panels = track.querySelectorAll(".hero-panel").length;
     if (panels < 2) return;
 
-    var HOLD = 3600; // time at rest; the swipe itself is 1400ms in the CSS
-    var REAL = panels - 1; // the last panel is a copy of the first
+    var HOLD = 3600; // at rest between moves; the swipe is 1600ms in the CSS
+    var IDLE = 10000; // hands off for this long before it starts again
+    var REAL = panels - 1; // the final panel repeats the first
+    var THRESHOLD = 0.18; // of the stage width, to count as a deliberate drag
+
     var at = 0;
     var timer = null;
+    var idle = null;
     var onScreen = true;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    /* Always travels the same way. --at only ever counts up, so every move is
-     * right to left. On reaching the copy of the first lift it jumps home with
-     * transitions off — the copy and the destination are the same picture, so
-     * there is nothing to see. Resetting --at to 0 while animating is what made
-     * the strip run backwards across all three. */
-    function step() {
-      at += 1;
-      // The class goes on only once the first move happens, so the opening
-      // lift is in place on load rather than sliding in from nowhere.
-      track.classList.add("is-moving");
-      track.style.setProperty("--at", at);
+    var drag = null; // { id, x, y, from, axis, moved }
+    // How far the last gesture travelled. Read by the click handler to tell a
+    // tap from the end of a swipe, and only cleared when the next one starts —
+    // pointerup fires BEFORE click, so clearing it there would make every
+    // drag look like a tap on whichever panel it finished over.
+    var lastMoved = 0;
+
+    function setAt(value, mode) {
+      at = value;
+      track.classList.toggle("is-moving", mode === "move");
+      track.classList.toggle("is-settling", mode === "settle");
+      track.style.setProperty("--at", value);
     }
 
+    function step() {
+      setAt(at + 1, "move");
+    }
+
+    // Landing on the repeat means we are showing the first lift already, so
+    // the index can be corrected without anything moving on screen.
     track.addEventListener("transitionend", function (e) {
       if (e.propertyName !== "transform" || e.target !== track) return;
-      if (at < REAL) return;
-      track.classList.remove("is-moving");
-      at = 0;
-      track.style.setProperty("--at", 0);
+      if (at >= REAL) setAt(0, null);
     });
 
-    function run() {
-      stop();
-      // Holding on one lift is a legitimate state, not a broken carousel:
-      // someone who has asked for less motion still sees the product.
-      if (reduce.matches || !onScreen || document.hidden) return;
+    function startAuto() {
+      stopAuto();
+      // Holding still is a legitimate state, not a broken carousel: someone
+      // who asked for less motion still sees the product.
+      if (reduce.matches || !onScreen || document.hidden || drag) return;
       timer = setInterval(step, HOLD);
     }
 
-    function stop() {
+    function stopAuto() {
       if (timer) clearInterval(timer);
       timer = null;
     }
 
-    run();
+    // Any touch defers the next automatic move by a full IDLE window. Keep
+    // swiping and it keeps deferring, so it cannot interrupt a browse.
+    function handsOn() {
+      stopAuto();
+      if (idle) clearTimeout(idle);
+      idle = null;
+    }
 
-    document.addEventListener("visibilitychange", run);
-    if (reduce.addEventListener) reduce.addEventListener("change", run);
-    else if (reduce.addListener) reduce.addListener(run);
+    function handsOff() {
+      if (idle) clearTimeout(idle);
+      idle = setTimeout(function () {
+        idle = null;
+        startAuto();
+      }, IDLE);
+    }
+
+    /* ---- dragging ---- */
+
+    function onDown(e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      handsOn();
+      lastMoved = 0;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: at, axis: null, moved: 0 };
+      track.classList.remove("is-moving", "is-settling");
+    }
+
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      var dy = e.clientY - drag.y;
+
+      if (!drag.axis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        // A mostly-vertical gesture is the page being scrolled, not the
+        // carousel being dragged. Hand it back rather than fight it.
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (drag.axis === "y") {
+          drag = null;
+          handsOff();
+          return;
+        }
+        stage.classList.add("is-dragging");
+        stage.setPointerCapture(e.pointerId);
+      }
+
+      drag.moved = dx;
+      lastMoved = Math.abs(dx);
+      var width = stage.clientWidth || 1;
+      var next = drag.from - dx / width;
+      // Allow a little overshoot at the ends so it feels physical, but not a
+      // free run into empty space.
+      next = Math.max(-0.4, Math.min(REAL + 0.4, next));
+      track.style.setProperty("--at", next);
+    }
+
+    function onUp(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = drag.moved;
+      var from = drag.from;
+      var axis = drag.axis;
+      drag = null;
+      stage.classList.remove("is-dragging");
+
+      if (axis === "x") {
+        var width = stage.clientWidth || 1;
+        var target = from;
+        if (Math.abs(dx) > width * THRESHOLD) target = from + (dx < 0 ? 1 : -1);
+
+        // Stepping back past the first lift lands on the repeat instead, so
+        // the move still runs the way the hand went.
+        if (target < 0) {
+          setAt(REAL, null);
+          void track.offsetWidth; // commit the jump before animating away
+          target = REAL - 1;
+        }
+        if (target > REAL) target = REAL;
+        setAt(target, "settle");
+      }
+      handsOff();
+    }
+
+    stage.addEventListener("pointerdown", onDown);
+    stage.addEventListener("pointermove", onMove);
+    stage.addEventListener("pointerup", onUp);
+    stage.addEventListener("pointercancel", onUp);
+
+    /* ---- a panel is a link to its own lift ---- */
+    stage.addEventListener("click", function (e) {
+      var panel = e.target.closest ? e.target.closest(".hero-panel") : null;
+      if (!panel) return;
+      // A drag that ended on a panel is not a click on it.
+      if (lastMoved > 6) {
+        e.preventDefault();
+        return;
+      }
+      var lift = panel.getAttribute("data-lift");
+      if (!lift) return;
+      e.preventDefault();
+      handsOn();
+      handsOff();
+      if (window.blxPickLift && window.blxPickLift(lift)) return;
+      // The storefront has not finished loading; leave the choice for it.
+      try {
+        sessionStorage.setItem("blx_pick_lift", lift);
+      } catch (err) {
+        /* private mode — they can still pick it on the next screen */
+      }
+      if (window.blxNav) window.blxNav.go("#lift");
+      else location.hash = "#lift";
+    });
+
+    setAt(0, null);
+    startAuto();
+
+    document.addEventListener("visibilitychange", startAuto);
+    if (reduce.addEventListener) reduce.addEventListener("change", startAuto);
+    else if (reduce.addListener) reduce.addListener(startAuto);
 
     if (window.IntersectionObserver) {
       new IntersectionObserver(function (entries) {
         onScreen = entries[0].isIntersecting;
-        run();
+        if (onScreen && !idle) startAuto();
+        else stopAuto();
       }).observe(track);
     }
   })();
