@@ -47,7 +47,7 @@
     if (panels < 2) return;
 
     var HOLD = 3600; // at rest between moves; the swipe is 1600ms in the CSS
-    var IDLE = 10000; // hands off for this long before it starts again
+    var IDLE = 5000; // hands off for this long before it starts again
     var REAL = panels - 1; // the final panel repeats the first
     var THRESHOLD = 0.18; // of the stage width, to count as a deliberate drag
 
@@ -57,7 +57,21 @@
     var onScreen = true;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    var drag = null; // { id, x, y, from, axis, moved }
+    var drag = null; // { id, x, y, from, axis, moved, at }
+    var pendingAt = null;
+    var rafId = 0;
+
+    /* Writing --at straight from pointermove sets a style on every event the
+     * browser fires, which on a phone is more often than it paints. Coalescing
+     * to one write per frame is what the finger actually follows. */
+    function paintDrag(value) {
+      pendingAt = value;
+      if (rafId) return;
+      rafId = requestAnimationFrame(function () {
+        rafId = 0;
+        track.style.setProperty("--at", pendingAt);
+      });
+    }
     // How far the last gesture travelled. Read by the click handler to tell a
     // tap from the end of a swipe, and only cleared when the next one starts —
     // pointerup fires BEFORE click, so clearing it there would make every
@@ -147,7 +161,8 @@
       // Allow a little overshoot at the ends so it feels physical, but not a
       // free run into empty space.
       next = Math.max(-0.4, Math.min(REAL + 0.4, next));
-      track.style.setProperty("--at", next);
+      drag.at = next;
+      paintDrag(next);
     }
 
     function onUp(e) {
@@ -155,8 +170,13 @@
       var dx = drag.moved;
       var from = drag.from;
       var axis = drag.axis;
+      var at = typeof drag.at === "number" ? drag.at : from;
       drag = null;
       stage.classList.remove("is-dragging");
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
 
       if (axis === "x") {
         var width = stage.clientWidth || 1;
@@ -171,6 +191,14 @@
           target = REAL - 1;
         }
         if (target > REAL) target = REAL;
+
+        /* A fixed-length settle is what made the release feel like a snap: a
+         * finger two pixels from the edge got the same animation as one that
+         * had barely moved. Scale it to the distance still to cover, so a
+         * nearly-complete swipe finishes almost instantly and a half-hearted
+         * one eases back. */
+        var left = Math.abs(target - at);
+        track.style.setProperty("--settle-ms", Math.round(200 + left * 460) + "ms");
         setAt(target, "settle");
       }
       handsOff();
@@ -321,6 +349,15 @@
       history.replaceState(history.state, "", hash);
     },
   };
+
+  // The wordmark on the product screen goes home. It closes the screen rather
+  // than reloading the site, so the home page is still where it was left.
+  var homeBtn = document.getElementById("flow-home");
+  if (homeBtn) {
+    homeBtn.addEventListener("click", function () {
+      window.blxNav.go();
+    });
+  }
 
   window.addEventListener("popstate", function () {
     route(true);

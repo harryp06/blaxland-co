@@ -526,11 +526,17 @@ function packShot(qty, mms) {
   return PACK_SHOTS[key] || null;
 }
 
-/* Slot 0 is replaced at runtime by whichever lift is chosen. */
-const SHOTS = [
-  LIFT_SHOTS[20],
+/* The one picture at the top of the page: whatever is being bought right now.
+ * Replaced at runtime by the pack photograph for this selection, or by the
+ * profile of the chosen lift when no pack photograph has been identified. */
+const SHOTS = [LIFT_SHOTS[20]];
+
+/* The pictures at the foot of the page. Fixed, not a thumbnail strip — they
+ * show the product rather than offering another control to operate. */
+const GALLERY = [
   ["assets/img/stacked-side.jpg", "A pair stacked and seen from the side, the green wedge visible under the grey top."],
   ["assets/img/pair-three-quarter.jpg", "A pair of insoles at a three-quarter angle, grey textured top facing up."],
+  ["assets/img/g-lifts-row.jpg", "The three lifts staggered in a row, shortest to tallest."],
   ["assets/img/top-and-underside.jpg", "Two insoles turned to show both faces: the grey top and the green underside."],
 ];
 
@@ -553,23 +559,11 @@ function productPage() {
   return `
     <div class="pdp">
       <div class="pdp-media">
-        <div class="pdp-main">
-          <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
-               width="1200" height="1200" decoding="async">
-        </div>
-        <div class="pdp-thumbs">${SHOTS.map(
-          ([src, alt], i) => `
-          <button type="button" class="pdp-thumb${i === 0 ? " is-on" : ""}"
-                  data-src="${src}" data-alt="${text(alt)}"
-                  aria-label="${text(alt)}">
-            <img src="${src}" alt="" width="1200" height="1200" loading="lazy" decoding="async">
-          </button>`
-        ).join("")}</div>
+        <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
+             width="1200" height="1200" decoding="async">
       </div>
 
       <div class="pdp-buy">
-        <p class="pdp-price" id="pdp-price">&nbsp;</p>
-
         <h4 class="pdp-step">Height</h4>
         ${optionButtons(flow.liftOpt, "lift", liftFace)}
 
@@ -583,6 +577,12 @@ function productPage() {
         <p class="pdp-selected" id="pdp-selected">Pick your size.</p>
       </div>
 
+      <div class="pdp-gallery">${GALLERY.map(
+        ([src, alt]) => `
+        <img src="${src}" alt="${text(alt)}" width="1200" height="1200"
+             loading="lazy" decoding="async">`
+      ).join("")}</div>
+
       <div class="pdp-checkout">
         <a class="btn btn-block" id="buy" role="button" href="#checkout">Checkout</a>
         <p class="fineprint pdp-ship">Shipping A$9.95 &middot; free on 2+ pairs &middot; Australia only</p>
@@ -595,12 +595,9 @@ function productPage() {
 
 function setShot(src, alt) {
   const img = el("#pdp-img");
-  if (!img || !src) return;
+  if (!img || !src || img.getAttribute("src") === src) return;
   img.src = src;
   if (alt) img.alt = alt;
-  document.querySelectorAll(".pdp-thumb").forEach((b) =>
-    b.classList.toggle("is-on", b.dataset.src === src)
-  );
 }
 
 function chosen(opt) {
@@ -630,17 +627,7 @@ function updateActions() {
     const spec = liftFor(lift.label);
     const shot =
       (spec && packShot(state.qty, [spec.mm])) || shotForLift(lift.label);
-    const thumb = document.querySelector(".pdp-thumb");
-    if (shot && thumb) {
-      thumb.dataset.src = shot[0];
-      thumb.dataset.alt = shot[1];
-      thumb.setAttribute("aria-label", shot[1]);
-      const ti = thumb.querySelector("img");
-      if (ti) ti.src = shot[0];
-      // Only follow the selection when the visitor has not opened another
-      // picture — clicking a thumbnail should stick.
-      if (thumb.classList.contains("is-on")) setShot(shot[0], shot[1]);
-    }
+    if (shot) setShot(shot[0], shot[1]);
   }
 
   if (sel) {
@@ -678,9 +665,7 @@ function wixMoney(v) {
 
 async function quoteOrder() {
   const seq = ++quoteSeq;
-  const price = el("#pdp-price");
   const buy = el("#buy");
-  if (price) price.textContent = "…";
   try {
     await prepareCart();
     const t = await state.client.currentCart.estimateCurrentCartTotals({
@@ -689,14 +674,12 @@ async function quoteOrder() {
     if (seq !== quoteSeq) return; // a newer choice is already being priced
     const p = t.priceSummary || {};
     state.total = Number(p.total?.amount) || null;
-    if (price) price.textContent = wixMoney(p.total) || "—";
     if (buy && ready()) buy.textContent = `Checkout — ${wixMoney(p.total) || ""}`.trim();
   } catch (err) {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
     // A missing price is correct behaviour. Wix decides what is charged and
     // shows it at checkout; guessing here would be inventing a number.
-    if (price) price.textContent = aud(packPrice(state.qty)) || "—";
   }
 }
 
@@ -727,10 +710,6 @@ function renderProduct(prod) {
       };
       updateActions();
     })
-  );
-
-  mount.querySelectorAll(".pdp-thumb").forEach((b) =>
-    b.addEventListener("click", () => setShot(b.dataset.src, b.dataset.alt))
   );
 
   mount.querySelectorAll('input[name="pairs"]').forEach((input) =>

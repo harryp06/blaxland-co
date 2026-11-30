@@ -1827,10 +1827,11 @@ html.no-anim .home-view {
   transition: transform 1600ms cubic-bezier(0.76, 0, 0.24, 1);
 }
 
-/* A released drag should answer the hand immediately, so it gets a short,
-   purely decelerating curve instead of the long two-ended one. */
+/* A released drag answers the hand immediately, so it gets a purely
+   decelerating curve rather than the long two-ended one. The duration is set
+   per release from how far is left to travel — see site.js. */
 .hero-track.is-settling {
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--settle-ms, 420ms) cubic-bezier(0.25, 1, 0.32, 1);
 }
 
 .hero-panel {
@@ -2010,22 +2011,21 @@ html.no-anim .home-view {
 /* The photograph is the first thing on the page. Everything that used to sit
    above it — the eyebrow, the product name, the pair count — was text between
    a visitor and a picture of what they are buying. */
-/* Choose, then see, then buy. On a phone the options come first, the
-   photograph of what has just been chosen follows, and the checkout is at the
-   end of the scroll — a visitor is walked into it rather than being shadowed
-   by a button from the moment they arrive. On a wide screen the photograph
-   sits alongside, where all three are visible at once. */
+/* One picture across the top, the choices beneath it, four more at the foot,
+   and the checkout floating above all of it so it is never out of reach. */
 .pdp {
   display: grid;
-  gap: clamp(0.9rem, 3vw, 1.5rem);
+  gap: clamp(1rem, 3.5vw, 1.75rem);
   grid-template-areas:
-    "buy"
     "media"
+    "buy"
+    "gallery"
     "checkout";
 }
 
-.pdp-buy { grid-area: buy; }
 .pdp-media { grid-area: media; }
+.pdp-buy { grid-area: buy; }
+.pdp-gallery { grid-area: gallery; }
 .pdp-checkout { grid-area: checkout; }
 
 @media (min-width: 56rem) {
@@ -2034,73 +2034,59 @@ html.no-anim .home-view {
     column-gap: clamp(1.5rem, 5vw, 3rem);
     grid-template-areas:
       "media buy"
-      "media checkout";
+      "gallery buy"
+      "gallery checkout";
     align-items: start;
   }
 }
 
+/* Sticks to the bottom of the scroller while there is page left, and comes to
+   rest at the end of it. Always reachable without being a fixed bar that
+   covers the product. */
 .pdp-checkout {
+  position: sticky;
+  bottom: 0;
   margin-top: 0.4rem;
+  padding: 0.75rem 0 calc(0.5rem + env(safe-area-inset-bottom));
+  background: linear-gradient(
+    to bottom,
+    hsl(42 31% 94% / 0) 0%,
+    var(--paper) 28%,
+    var(--paper) 100%
+  );
+}
+
+@media (min-width: 56rem) {
+  .pdp-checkout {
+    position: static;
+    background: none;
+    padding-bottom: 0;
+  }
+}
+
+.pdp-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+}
+
+.pdp-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
 }
 
 /* --- the photograph --- */
 
-.pdp-main {
+.pdp-media img {
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--paper);
-}
-
-.pdp-main img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.pdp-thumbs {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
-  margin-top: 0.6rem;
-  max-width: 19rem;
-}
-
-@media (min-width: 56rem) {
-  .pdp-thumbs {
-    max-width: none;
-  }
-}
-
-.pdp-thumb {
-  touch-action: manipulation;
-  padding: 0;
-  border: 1px solid var(--paper-2);
-  border-radius: 10px;
-  background: var(--paper);
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.pdp-thumb img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.pdp-thumb.is-on {
-  border-color: var(--ink);
 }
 
 /* --- the buy column --- */
-
-.pdp-price {
-  margin: 0 0 1.1rem;
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: clamp(1.7rem, 5vw, 2.3rem);
-  line-height: 1.1;
-}
 
 .pdp-step {
   display: flex;
