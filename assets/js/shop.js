@@ -526,6 +526,22 @@ function packShot(qty, mms) {
   return PACK_SHOTS[key] || null;
 }
 
+/* An in-shoe photograph for the lift that is chosen.
+ *
+ * Only where the height in the photograph is confirmed. Boost has no
+ * confirmed in-shoe shot, so it shows nothing rather than borrowing another
+ * lift's picture — a photo captioned with the wrong height is a claim, not a
+ * placeholder. */
+const LIFT_IN_SHOE = {
+  20: ["assets/img/chelsea_AIR-2.0cm_IMG_0713.jpg",
+       "A BLAXLAND AIR insole in the heel of a black Chelsea boot.",
+       "Shown: Air in a Chelsea boot"],
+  29: ["assets/img/work-boot_MAX-2.9cm_IMG_0717.jpg",
+       "A BLAXLAND AIR insole in the heel of a work boot.",
+       "Shown: Max in a work boot"],
+  13: null,
+};
+
 /* The one picture at the top of the page: whatever is being bought right now.
  * Replaced at runtime by the pack photograph for this selection, or by the
  * profile of the chosen lift when no pack photograph has been identified. */
@@ -534,9 +550,10 @@ const SHOTS = [LIFT_SHOTS[20]];
 /* The pictures at the foot of the page. Fixed, not a thumbnail strip — they
  * show the product rather than offering another control to operate. */
 const GALLERY = [
+  ["assets/img/brown-dress_IMG_0710.jpg",
+   "A BLAXLAND AIR insole in the heel of a brown leather dress shoe."],
   ["assets/img/stacked-side.jpg", "A pair stacked and seen from the side, the green wedge visible under the grey top."],
   ["assets/img/pair-three-quarter.jpg", "A pair of insoles at a three-quarter angle, grey textured top facing up."],
-  ["assets/img/g-lifts-row.jpg", "The three lifts staggered in a row, shortest to tallest."],
   ["assets/img/top-and-underside.jpg", "Two insoles turned to show both faces: the grey top and the green underside."],
 ];
 
@@ -566,6 +583,10 @@ function productPage() {
       <div class="pdp-buy">
         <h4 class="pdp-step">Height</h4>
         ${optionButtons(flow.liftOpt, "lift", liftFace)}
+        <figure class="pdp-inshoe" id="pdp-inshoe" hidden>
+          <img alt="" width="1200" height="900" loading="lazy" decoding="async">
+          <figcaption></figcaption>
+        </figure>
 
         <h4 class="pdp-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
@@ -628,6 +649,23 @@ function updateActions() {
     const shot =
       (spec && packShot(state.qty, [spec.mm])) || shotForLift(lift.label);
     if (shot) setShot(shot[0], shot[1]);
+
+    // The in-shoe photograph for this lift, where one is confirmed.
+    const box = el("#pdp-inshoe");
+    if (box) {
+      const inShoe = spec ? LIFT_IN_SHOE[String(spec.mm).split(".")[0]] : null;
+      if (inShoe) {
+        const im = box.querySelector("img");
+        if (im && im.getAttribute("src") !== inShoe[0]) {
+          im.src = inShoe[0];
+          im.alt = inShoe[1];
+        }
+        box.querySelector("figcaption").textContent = inShoe[2];
+        box.hidden = false;
+      } else {
+        box.hidden = true;
+      }
+    }
   }
 
   if (sel) {
@@ -732,7 +770,14 @@ function renderProduct(prod) {
   const liftInputs = [...mount.querySelectorAll('input[name="lift"][data-option]')];
 
   function selectLift(label) {
-    const input = liftInputs.find((i) => i.dataset.label === label);
+    /* Match on the lift the label resolves to, not the label itself. The hero
+     * carries whatever the catalogue said when the page was written, and a
+     * rename in Wix should not quietly stop the hero from selecting
+     * anything. */
+    const want = liftFor(label);
+    const input =
+      liftInputs.find((i) => i.dataset.label === label) ||
+      (want && liftInputs.find((i) => liftFor(i.dataset.label) === want));
     if (!input) return false;
     if (!input.checked) {
       input.checked = true;
