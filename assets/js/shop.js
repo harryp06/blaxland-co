@@ -20,7 +20,18 @@
 const CFG = window.WIX_CONFIG || {};
 const TOKENS_KEY = "blaxland_wix_tokens";
 
-const state = { client: null, version: null, product: null, selection: {}, qty: 2, total: null };
+/* `selection` holds the options that are the same across the whole order —
+ * shoe size. `lifts` holds one chosen height PER PAIR, because the heights in
+ * a pack do not have to match: a two-pack can be one 0.78" and one 1.15". */
+const state = {
+  client: null,
+  version: null,
+  product: null,
+  selection: {},
+  lifts: [],
+  qty: 2,
+  total: null,
+};
 
 /* Ad tracking (assets/js/tracking.js). Safe if that file didn't load. */
 function track(name, extra) {
@@ -457,6 +468,36 @@ function sizeFace(c) {
   return `<span class="opt-figure">${text(sizeLabel(c.label))}</span>`;
 }
 
+/* One row of heights per pair. Each row is its own radio group, so the pairs
+ * are independent — which is the whole point: someone whose work boots take a
+ * 1.15" and whose dress shoes take a 0.5" can buy both in one order instead of
+ * guessing which one will fit everything. */
+function heightRows() {
+  const o = flow.liftOpt;
+  if (!o) return "";
+  return `<div class="pair-rows">${state.lifts
+    .map(
+      (chosen, i) => `
+          <div class="pair-row">
+            <span class="pair-label">Pair ${i + 1}</span>
+            <div class="opt-grid opt-grid-lift" role="radiogroup" aria-label="Height for pair ${i + 1}">${o.choices
+        .map(
+          (c) => `
+              <label class="opt">
+                <input type="radio" name="lift-${i}" value="${text(c.value)}"
+                       data-pair="${i}" data-option-id="${text(o.id || "")}"
+                       data-label="${text(c.label)}"${
+            chosen && chosen.choiceId === c.value ? " checked" : ""
+          }>
+                <span class="opt-face">${liftFace(c)}</span>
+              </label>`
+        )
+        .join("")}</div>
+          </div>`
+    )
+    .join("")}</div>`;
+}
+
 function optionButtons(o, group, face) {
   if (!o) return "";
   const cls = group === "size" ? "opt-grid opt-grid-size" : "opt-grid";
@@ -581,8 +622,13 @@ function productPage() {
       </div>
 
       <div class="pdp-buy">
-        <h4 class="pdp-step">Height</h4>
-        ${optionButtons(flow.liftOpt, "lift", liftFace)}
+        <h4 class="pdp-step">How many pairs?</h4>
+        ${pairPills()}
+
+        <h4 class="pdp-step">
+          Height <span class="pdp-note">pick one per pair</span>
+        </h4>
+        <div id="pdp-heights">${heightRows()}</div>
         <figure class="pdp-inshoe" id="pdp-inshoe" hidden>
           <img alt="" width="1200" height="900" loading="lazy" decoding="async">
           <figcaption></figcaption>
@@ -590,10 +636,7 @@ function productPage() {
 
         <h4 class="pdp-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
-        <p class="pdp-hint">Between sizes? Size up. They trim to fit.</p>
-
-        <h4 class="pdp-step">Pairs</h4>
-        ${pairPills()}
+        <p class="pdp-hint">One size for the order. Between sizes? Size up.</p>
 
         <p class="pdp-selected" id="pdp-selected">Pick your size.</p>
       </div>
@@ -626,57 +669,105 @@ function chosen(opt) {
 }
 
 function ready() {
-  return Boolean(chosen(flow.liftOpt) && chosen(flow.sizeOpt));
+  return Boolean(
+    chosen(flow.sizeOpt) &&
+      state.lifts.length === state.qty &&
+      state.lifts.every(Boolean)
+  );
+}
+
+/* The heights in the order, in millimetres, for looking up a pack photo. */
+function chosenMm() {
+  return state.lifts
+    .map((l) => (l ? liftFor(l.label) : null))
+    .filter(Boolean)
+    .map((l) => l.mm);
+}
+
+/* The middle height: the one that suits the most shoes, and a sane starting
+ * point for a pair the visitor has not touched yet. Taken by position so it
+ * survives the Wix option being renamed. */
+function defaultLift() {
+  const o = flow.liftOpt;
+  if (!o || !o.choices.length) return null;
+  const c = o.choices[Math.floor(o.choices.length / 2)];
+  return { name: o.name, optionId: o.id, choiceId: c.value, label: c.label };
 }
 
 function setQty(n) {
   state.qty = PACKS.indexOf(n) > -1 ? n : PACKS[0];
+  // Growing the order keeps every height already chosen and starts the new
+  // pairs on the default; shrinking it drops from the end.
+  const next = [];
+  for (let i = 0; i < state.qty; i++) next.push(state.lifts[i] || defaultLift());
+  state.lifts = next;
+  const rows = el("#pdp-heights");
+  if (rows) {
+    rows.innerHTML = heightRows();
+    wireHeights(rows);
+  }
   updateActions();
+}
+
+function wireHeights(root) {
+  root.querySelectorAll("input[data-pair]").forEach((input) =>
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      state.lifts[Number(input.dataset.pair)] = {
+        name: flow.liftOpt.name,
+        optionId: input.dataset.optionId,
+        choiceId: input.value,
+        label: input.dataset.label,
+      };
+      updateActions();
+    })
+  );
 }
 
 function updateActions() {
   const buy = el("#buy");
   const sel = el("#pdp-selected");
-  const lift = chosen(flow.liftOpt);
   const size = chosen(flow.sizeOpt);
+  const mms = chosenMm();
+  const first = state.lifts[0] ? liftFor(state.lifts[0].label) : null;
 
-  /* The first thumbnail is what is actually being bought: the photograph of
-   * this pack at these heights where one has been identified, and otherwise
-   * the profile of the chosen lift — which shows the height honestly and
-   * claims nothing about how many pairs are in the box. */
-  if (lift) {
-    const spec = liftFor(lift.label);
-    const shot =
-      (spec && packShot(state.qty, [spec.mm])) || shotForLift(lift.label);
-    if (shot) setShot(shot[0], shot[1]);
+  /* The picture at the top is this exact box where one has been identified —
+   * a two-pack of 0.78" and 1.15" has its own photograph — and otherwise the
+   * profile of the first pair's height. Never another box's photo. */
+  const shot = packShot(state.qty, mms) || (first ? LIFT_SHOTS[String(first.mm).split(".")[0]] : null);
+  if (shot) setShot(shot[0], shot[1]);
 
-    // The in-shoe photograph for this lift, where one is confirmed.
-    const box = el("#pdp-inshoe");
-    if (box) {
-      const inShoe = spec ? LIFT_IN_SHOE[String(spec.mm).split(".")[0]] : null;
-      if (inShoe) {
-        const im = box.querySelector("img");
-        if (im && im.getAttribute("src") !== inShoe[0]) {
-          im.src = inShoe[0];
-          im.alt = inShoe[1];
-        }
-        box.querySelector("figcaption").textContent = inShoe[2];
-        box.hidden = false;
-      } else {
-        box.hidden = true;
+  // The in-shoe photograph follows the first pair, where its height is confirmed.
+  const box = el("#pdp-inshoe");
+  if (box) {
+    const inShoe = first ? LIFT_IN_SHOE[String(first.mm).split(".")[0]] : null;
+    if (inShoe) {
+      const im = box.querySelector("img");
+      if (im && im.getAttribute("src") !== inShoe[0]) {
+        im.src = inShoe[0];
+        im.alt = inShoe[1];
       }
+      box.querySelector("figcaption").textContent = inShoe[2];
+      box.hidden = false;
+    } else {
+      box.hidden = true;
     }
   }
 
   if (sel) {
     if (!ready()) {
-      sel.textContent = lift ? "Pick your size." : "Pick a height.";
+      sel.textContent = size ? "Pick a height for every pair." : "Pick your size.";
     } else {
-      const l = liftFor(lift.label);
-      sel.textContent =
-        `Selected: ${l ? l.inch + " (" + l.cm + ")" : lift.label}` +
-        ` · AU ${sizeLabel(size.label)}` +
-        ` · ${state.qty} ${state.qty === 1 ? "pair" : "pairs"}`;
+      // Group the heights so three of the same reads as "3 × 0.78"" rather
+      // than the same figure listed three times.
+      const counts = new Map();
+      for (const l of state.lifts) {
+        const spec = liftFor(l.label);
+        const key = spec ? `${spec.inch} (${spec.cm})` : l.label;
+        counts.set(key, (counts.get(key) || 0) + 1);
+      }
+      const parts = [...counts].map(([k, n]) => (n > 1 ? `${n} × ${k}` : k));
+      sel.textContent = `${parts.join(" + ")} · AU ${sizeLabel(size.label)}`;
     }
   }
 
@@ -734,7 +825,13 @@ function renderProduct(prod) {
     return;
   }
 
+  // Seed one height per pair before the markup is built, so the rows render
+  // with the default already ticked rather than empty.
+  state.lifts = Array.from({ length: state.qty }, () => defaultLift());
+
   mount.innerHTML = productPage();
+
+  wireHeights(mount);
 
   mount.querySelectorAll("input[data-option]").forEach((input) =>
     input.addEventListener("change", () => {
@@ -767,7 +864,9 @@ function renderProduct(prod) {
    * Exposed for the case where the hero is tapped before the storefront has
    * loaded: site.js leaves the label in sessionStorage and it is applied the
    * moment the page exists. */
-  const liftInputs = [...mount.querySelectorAll('input[name="lift"][data-option]')];
+  function liftInputsNow() {
+    return [...mount.querySelectorAll("input[data-pair]")];
+  }
 
   function selectLift(label) {
     /* Match on the lift the label resolves to, not the label itself. The hero
@@ -775,14 +874,19 @@ function renderProduct(prod) {
      * rename in Wix should not quietly stop the hero from selecting
      * anything. */
     const want = liftFor(label);
-    const input =
-      liftInputs.find((i) => i.dataset.label === label) ||
-      (want && liftInputs.find((i) => liftFor(i.dataset.label) === want));
-    if (!input) return false;
-    if (!input.checked) {
-      input.checked = true;
-      input.dispatchEvent(new Event("change", { bubbles: true }));
-    }
+    const all = liftInputsNow();
+    const matches = all.filter(
+      (i) => i.dataset.label === label || (want && liftFor(i.dataset.label) === want)
+    );
+    if (!matches.length) return false;
+    // A height chosen on the home page applies to every pair in the order.
+    // They can still change any individual pair afterwards.
+    matches.forEach((input) => {
+      if (!input.checked) {
+        input.checked = true;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    });
     return true;
   }
 
@@ -791,17 +895,6 @@ function renderProduct(prod) {
     window.blxNav?.go("#order");
     return true;
   };
-
-  /* Start on the middle height rather than nothing.
-   *
-   * An unselected set of options is a question the visitor has to answer
-   * before the page will tell them anything, and the middle lift is the one
-   * that suits the most shoes. They can still change it in one tap, and size
-   * is deliberately left open because guessing someone's shoe size would be
-   * worse than asking. Taken by position, not by label, so it survives the
-   * Wix option being renamed to the measured figures. */
-  const middle = liftInputs[Math.floor(liftInputs.length / 2)];
-  if (middle) selectLift(middle.dataset.label);
 
   // A height chosen from the hero wins over that default.
   try {
@@ -945,50 +1038,58 @@ function currentVariantId() {
 
 async function fillCart() {
   const prod = state.product;
-  let options;
-  if (state.version === "v1") {
-    // V1 takes a plain name -> chosen-value map.
-    const map = {};
-    for (const s of Object.values(state.selection)) map[s.name] = s.label;
-    options = { options: map };
-  } else {
-    // V3 takes the resolved variant. Same `_id` / `id` caveat as above.
-    const variant = matchVariant(prod, state.selection);
-    const variantId = variant?._id || variant?.id;
-    if (!variantId) throw new Error("That combination isn't available.");
-    if (variant.inventoryStatus && variant.inventoryStatus.inStock === false) {
-      throw new Error(
-        "That option is out of stock in Wix — set its inventory in the Wix dashboard."
-      );
-    }
-    options = { variantId };
+  const size = chosen(flow.sizeOpt);
+
+  /* One line item per DISTINCT height, quantity = how many pairs of it.
+   *
+   * Wix's quantity discount counts total units of the product across variants,
+   * so a cart of one 0.5" and one 1.15" still prices as a two-pack. Verified
+   * against the live store: 2 mixed = $60, 3 mixed = $80, 5 mixed = $115,
+   * exactly the same as the matching single-height packs. No catalogue change
+   * was needed to sell mixed boxes. */
+  const byLift = new Map();
+  for (const lift of state.lifts) {
+    if (!lift) throw new Error("Pick a height for every pair.");
+    byLift.set(lift.choiceId, { lift, qty: (byLift.get(lift.choiceId)?.qty || 0) + 1 });
   }
 
-  // Only the pack sizes on the page: 1, 2, 3 or 5 pairs.
-  const qty = [1, 2, 3, 5].includes(state.qty) ? state.qty : 1;
+  const lineItems = [];
+  for (const { lift, qty } of byLift.values()) {
+    let options;
+    if (state.version === "v1") {
+      const map = { [lift.name]: lift.label };
+      if (size) map[size.name] = size.label;
+      options = { options: map };
+    } else {
+      // V3 takes the resolved variant. Same `_id` / `id` caveat as above.
+      const picked = size ? { [lift.name]: lift, [size.name]: size } : { [lift.name]: lift };
+      const variant = matchVariant(prod, picked);
+      const variantId = variant?._id || variant?.id;
+      if (!variantId) throw new Error("That combination isn't available.");
+      if (variant.inventoryStatus && variant.inventoryStatus.inStock === false) {
+        throw new Error(
+          "That option is out of stock in Wix — set its inventory in the Wix dashboard."
+        );
+      }
+      options = { variantId };
+    }
+    lineItems.push({
+      catalogReference: { appId: CFG.storesAppId, catalogItemId: prod.id, options },
+      quantity: qty,
+    });
+  }
 
   // Start from an empty cart every time. Wix keeps a visitor's cart between
-  // visits, so without this, coming back and pressing Add to cart again
-  // would stack a second lot on top of the first (5 + 5 = 10 pairs) and drag
-  // old picks into checkout. What they chose on this page is what they buy.
+  // visits, so without this, coming back and pressing Checkout again would
+  // stack a second lot on top of the first and drag old picks into checkout.
+  // What they chose on this page is what they buy.
   try {
     await state.client.currentCart.deleteCurrentCart();
   } catch {
     /* no cart yet — expected on a first visit */
   }
 
-  await state.client.currentCart.addToCurrentCart({
-    lineItems: [
-      {
-        catalogReference: {
-          appId: CFG.storesAppId,
-          catalogItemId: prod.id,
-          options,
-        },
-        quantity: qty,
-      },
-    ],
-  });
+  await state.client.currentCart.addToCurrentCart({ lineItems });
 
   // Signed up for the welcome discount? Put the coupon on. If Wix refuses
   // it (coupon missing, already used by this customer), carry on without

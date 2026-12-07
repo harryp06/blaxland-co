@@ -2349,3 +2349,47 @@ html.no-anim .home-view {
   color: var(--ink-soft);
   font-size: 0.78rem;
 }
+
+/* ---------- a height per pair ----------
+   The heights in a pack do not have to match. Someone whose work boots take
+   a 1.15" and whose dress shoes take a 0.5" can buy both in one order rather
+   than guessing which height will fit everything — which was the quiet reason
+   to buy only one pair. */
+
+.pair-rows {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.pair-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pair-label {
+  color: var(--ink-soft);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.opt-grid-lift {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+/* Tighter than the standalone pills: with up to five rows of these the page
+   has to stay walkable. */
+.opt-grid-lift .opt-face {
+  min-height: 2.9rem;
+  padding: 0.4rem 0.3rem;
+}
+
+.opt-grid-lift .opt-figure {
+  font-size: 0.92rem;
+}
+
+.opt-grid-lift .opt-sub {
+  font-size: 0.62rem;
+}
