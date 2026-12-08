@@ -31,6 +31,11 @@ const state = {
   lifts: [],
   qty: 2,
   total: null,
+  /* How many pair rows are on screen. The heights are asked for one pair at a
+   * time: choosing pair 1 reveals pair 2 and slides it up under the thumb that
+   * just tapped. Three pairs shown at once read as three decisions to make
+   * before anything happens; one row reads as one tap. */
+  revealed: 0,
 };
 
 /* Ad tracking (assets/js/tracking.js). Safe if that file didn't load. */
@@ -393,6 +398,12 @@ function liftFor(label) {
   return gap <= 1.5 ? best : null;
 }
 
+/* Legacy translation, kept only for a cached page or an old link.
+ *
+ * ⚠️ Wix no longer carries EU sizes. The Size option was changed to the
+ * Australian ranges on Harry's side, and the live catalogue reads
+ * `2.5-3.5 / 4-5.5 / 6-7 / 7-8 / 8-10` (verified 2026-12-08). This map is a
+ * fallback, not the source of truth — do not add Wix's current values to it. */
 const EU_TO_AU = {
   "35-36": "2.5–3.5",
   "37-38": "4–5.5",
@@ -401,13 +412,21 @@ const EU_TO_AU = {
   "43-44": "9–10",
 };
 
+/* A bare numeric range — "6-7", "2.5-3.5", "8-10". */
+const AU_RANGE = /^\d+(?:\.\d+)?-\d+(?:\.\d+)?$/;
+
 function sizeLabel(label) {
-  // Shown as the bare AU range ("7–8.5"); the step's heading says they are
+  // Shown as the bare AU range ("6–7"); the step's heading says they are
   // Australian men's sizes, so each button doesn't need to.
   const raw = String(label || "").trim();
   if (/\bau\b/i.test(raw)) return raw.replace(/\bau\b\s*/i, "").replace(/-/g, "–");
   const key = raw.replace(/^eu\s*/i, "").replace(/[–—]/g, "-").replace(/\s+/g, "");
   if (EU_TO_AU[key]) return EU_TO_AU[key];
+  /* Wix carries the AU ranges directly, so a bare numeric range already IS
+   * the Australian size and must be shown as-is. Translating it was the bug:
+   * every one of Wix's five sizes fell through to the line below and the page
+   * labelled Australian sizes "EU 2.5–3.5". */
+  if (AU_RANGE.test(key)) return key.replace(/-/g, "–");
   return `EU ${raw.replace(/-/g, "–")}`;
 }
 
@@ -453,6 +472,41 @@ function packPrice(n) {
   return BUNDLES?.packs?.[n] ?? null;
 }
 
+/* What the order comes to, shipping included — the only number the visitor
+ * actually cares about.
+ *
+ * The pack price is what Wix charges for the insoles; shipping is A$9.95 on a
+ * single pair and free on two or more. So one pair is A$49.95, not A$40, and
+ * showing A$40 next to a "Shipping A$9.95" line asks the visitor to do the
+ * addition themselves.
+ *
+ * This is a MIRROR of Wix's automatic quantity discounts, same as BUNDLES.
+ * It is what the page can say before a full selection exists. The moment one
+ * does, quoteOrder() replaces it with the total Wix itself calculates, which
+ * stays the only figure the button carries into checkout. */
+function packTotal(n) {
+  const p = packPrice(n);
+  if (p == null) return null;
+  const ship = n === 1 ? BUNDLES?.single?.shipping ?? 0 : 0;
+  return p + ship;
+}
+
+/* The price line under the pair pills. Present from the first paint, because
+ * the pack count is the only thing that moves the price: every height and
+ * every size costs the same, so there is nothing to wait for. */
+function priceLine() {
+  const live = state.total != null;
+  const t = live ? aud(state.total) : aud(packTotal(state.qty));
+  if (!t) return "";
+  // No second currency figure here — aud() already formats the total, and
+  // "$49.95 · inc. A$9.95 shipping" reads like two prices.
+  const ship = state.qty === 1 ? "shipping included" : "free shipping";
+  // Before Wix has priced it, a welcome coupon means the real total is lower
+  // than this. Say so rather than show a figure that quietly drops later.
+  const pending = !live && welcomeActive() ? " · before your welcome discount" : "";
+  return `${t} · ${ship}${pending}`;
+}
+
 /* --- the two choices --- */
 
 function liftFace(c) {
@@ -471,14 +525,19 @@ function sizeFace(c) {
 /* One row of heights per pair. Each row is its own radio group, so the pairs
  * are independent — which is the whole point: someone whose work boots take a
  * 1.15" and whose dress shoes take a 0.5" can buy both in one order instead of
- * guessing which one will fit everything. */
+ * guessing which one will fit everything.
+ *
+ * Only the rows up to `state.revealed` are on screen. Nothing starts ticked:
+ * a pre-ticked default would mean the visitor could reach checkout without
+ * ever choosing a height, and with the rows revealed one at a time there would
+ * be nothing for the first tap to advance. */
 function heightRows() {
   const o = flow.liftOpt;
   if (!o) return "";
   return `<div class="pair-rows">${state.lifts
     .map(
       (chosen, i) => `
-          <div class="pair-row">
+          <div class="pair-row"${i > state.revealed ? " hidden" : ""}>
             <span class="pair-label">Pair ${i + 1}</span>
             <div class="opt-grid opt-grid-lift" role="radiogroup" aria-label="Height for pair ${i + 1}">${o.choices
         .map(
@@ -528,7 +587,7 @@ const LIFT_SHOTS = {
 function shotForLift(label) {
   const l = liftFor(label);
   if (!l) return null;
-  return LIFT_SHOTS[String(l.mm).split(".")[0]] || null;
+  return LIFT_SHOTS[liftKey(l)] || null;
 }
 
 /* --- what is actually in the box -----------------------------------------
@@ -624,9 +683,10 @@ function productPage() {
       <div class="pdp-buy">
         <h4 class="pdp-step">How many pairs?</h4>
         ${pairPills()}
+        <p class="pdp-price" id="pdp-price" aria-live="polite">${text(priceLine())}</p>
 
         <h4 class="pdp-step">
-          Height <span class="pdp-note">pick one per pair</span>
+          Height <span class="pdp-note">one per pair</span>
         </h4>
         <div id="pdp-heights">${heightRows()}</div>
         <figure class="pdp-inshoe" id="pdp-inshoe" hidden>
@@ -634,11 +694,11 @@ function productPage() {
           <figcaption></figcaption>
         </figure>
 
-        <h4 class="pdp-step">Size <span class="pdp-note">Australian men's</span></h4>
+        <h4 class="pdp-step" id="pdp-size-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
         <p class="pdp-hint">One size for the order. Between sizes? Size up.</p>
 
-        <p class="pdp-selected" id="pdp-selected">Pick your size.</p>
+        <p class="pdp-selected" id="pdp-selected"></p>
       </div>
 
       <div class="pdp-gallery">${GALLERY.map(
@@ -676,31 +736,42 @@ function ready() {
   );
 }
 
-/* The heights in the order, in millimetres, for looking up a pack photo. */
+/* The key a lift's photographs are filed under: whole millimetres.
+ *
+ * Max measures 29.2 mm and every photo table — LIFT_SHOTS, LIFT_IN_SHOE,
+ * PACK_SHOTS — is keyed "29". The two single-lift tables already truncated;
+ * chosenMm did not, so every PACK_SHOTS key containing Max was built as
+ * "29.2" and missed: "1:29.2", "2:20-29.2", "3:13-20-29.2". The result was
+ * that the pack photographs Harry identified against the physical samples
+ * never appeared whenever Max was in the order, and the page fell back to a
+ * single-insole profile for a multi-pair box. */
+const liftKey = (l) => String(l.mm).split(".")[0];
+
+/* The heights in the order, in whole millimetres, for looking up a pack photo. */
 function chosenMm() {
   return state.lifts
     .map((l) => (l ? liftFor(l.label) : null))
     .filter(Boolean)
-    .map((l) => l.mm);
-}
-
-/* The middle height: the one that suits the most shoes, and a sane starting
- * point for a pair the visitor has not touched yet. Taken by position so it
- * survives the Wix option being renamed. */
-function defaultLift() {
-  const o = flow.liftOpt;
-  if (!o || !o.choices.length) return null;
-  const c = o.choices[Math.floor(o.choices.length / 2)];
-  return { name: o.name, optionId: o.id, choiceId: c.value, label: c.label };
+    .map((l) => Number(liftKey(l)));
 }
 
 function setQty(n) {
   state.qty = PACKS.indexOf(n) > -1 ? n : PACKS[0];
-  // Growing the order keeps every height already chosen and starts the new
-  // pairs on the default; shrinking it drops from the end.
+  // Growing the order keeps every height already chosen and leaves the new
+  // pairs blank; shrinking it drops from the end.
   const next = [];
-  for (let i = 0; i < state.qty; i++) next.push(state.lifts[i] || defaultLift());
+  for (let i = 0; i < state.qty; i++) next.push(state.lifts[i] || null);
   state.lifts = next;
+  // Show up to the first pair still without a height, so coming back and
+  // changing the pack count doesn't hide a choice they already made.
+  const blank = state.lifts.findIndex((l) => !l);
+  state.revealed = blank === -1 ? state.qty - 1 : blank;
+  /* Drop the last total Wix gave us. The pack count is the one thing that
+   * changes the price, so the moment it changes that figure is wrong — and it
+   * is the figure priceLine() prefers. Leaving it set showed A$80 on the
+   * price line and the button after switching from three pairs down to one,
+   * until a fresh quote happened to land. The mirrored total covers the gap. */
+  state.total = null;
   const rows = el("#pdp-heights");
   if (rows) {
     rows.innerHTML = heightRows();
@@ -709,17 +780,60 @@ function setQty(n) {
   updateActions();
 }
 
+/* Put `target` where `anchorTop` was on screen.
+ *
+ * The next pair lands exactly where the thumb just tapped, so a three-pack is
+ * three taps in one place rather than three taps chasing the page. Scrolls the
+ * flow panel, which is the scroller here — the window itself does not move. */
+function slideTo(target, anchorTop) {
+  const scroller = el("#flow-body");
+  if (!scroller || !target || anchorTop == null) return;
+  const delta = target.getBoundingClientRect().top - anchorTop;
+  if (Math.abs(delta) < 2) return;
+  scroller.scrollBy({
+    top: delta,
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+  });
+}
+
 function wireHeights(root) {
   root.querySelectorAll("input[data-pair]").forEach((input) =>
     input.addEventListener("change", () => {
       if (!input.checked) return;
-      state.lifts[Number(input.dataset.pair)] = {
+      const i = Number(input.dataset.pair);
+      const row = input.closest(".pair-row");
+      // Measured before anything is revealed, or the anchor has already moved.
+      const anchorTop = row ? row.getBoundingClientRect().top : null;
+
+      state.lifts[i] = {
         name: flow.liftOpt.name,
         optionId: input.dataset.optionId,
         choiceId: input.value,
         label: input.dataset.label,
       };
+
+      /* Where to slide to next. Only ever forward: changing a pair they
+       * already chose leaves the page where it is rather than yanking them
+       * somewhere they didn't ask to go. */
+      let target = null;
+      if (i === state.revealed && state.revealed < state.qty - 1) {
+        state.revealed += 1;
+        const next = root.querySelectorAll(".pair-row")[state.revealed];
+        if (next) {
+          next.hidden = false; // unhidden before measuring, so it has a position
+          target = next;
+        }
+      } else if (
+        i === state.revealed &&
+        state.lifts.every(Boolean) &&
+        !chosen(flow.sizeOpt)
+      ) {
+        // Last pair done and no size yet: the size step is the next decision.
+        target = el("#pdp-size-step");
+      }
+
       updateActions();
+      if (target) slideTo(target, anchorTop);
     })
   );
 }
@@ -734,13 +848,13 @@ function updateActions() {
   /* The picture at the top is this exact box where one has been identified —
    * a two-pack of 0.78" and 1.15" has its own photograph — and otherwise the
    * profile of the first pair's height. Never another box's photo. */
-  const shot = packShot(state.qty, mms) || (first ? LIFT_SHOTS[String(first.mm).split(".")[0]] : null);
+  const shot = packShot(state.qty, mms) || (first ? LIFT_SHOTS[liftKey(first)] : null);
   if (shot) setShot(shot[0], shot[1]);
 
   // The in-shoe photograph follows the first pair, where its height is confirmed.
   const box = el("#pdp-inshoe");
   if (box) {
-    const inShoe = first ? LIFT_IN_SHOE[String(first.mm).split(".")[0]] : null;
+    const inShoe = first ? LIFT_IN_SHOE[liftKey(first)] : null;
     if (inShoe) {
       const im = box.querySelector("img");
       if (im && im.getAttribute("src") !== inShoe[0]) {
@@ -754,9 +868,18 @@ function updateActions() {
     }
   }
 
+  /* The total, from the first paint. The pack count is the only thing that
+   * changes it, so there is no reason to make anyone choose a height and a
+   * size before they are told what they will pay. */
+  const priceNode = el("#pdp-price");
+  if (priceNode) priceNode.textContent = priceLine();
+
   if (sel) {
     if (!ready()) {
-      sel.textContent = size ? "Pick a height for every pair." : "Pick your size.";
+      // Name the one decision in front of them, not everything outstanding.
+      const blank = state.lifts.findIndex((l) => !l);
+      sel.textContent =
+        blank !== -1 ? `Pick a height for pair ${blank + 1}.` : "Pick your size.";
     } else {
       // Group the heights so three of the same reads as "3 × 0.78"" rather
       // than the same figure listed three times.
@@ -774,8 +897,10 @@ function updateActions() {
   if (buy) {
     const can = ready();
     buy.setAttribute("aria-disabled", can ? "false" : "true");
-    const total = state.total != null ? aud(state.total) : aud(packPrice(state.qty));
-    buy.textContent = can && total ? `Checkout — ${total}` : "Checkout";
+    // Lights up the moment the last choice is made — see .btn.is-ready.
+    buy.classList.toggle("is-ready", can);
+    const total = state.total != null ? aud(state.total) : aud(packTotal(state.qty));
+    buy.textContent = total ? `Checkout — ${total}` : "Checkout";
   }
 
   if (ready()) quoteOrder();
@@ -825,9 +950,10 @@ function renderProduct(prod) {
     return;
   }
 
-  // Seed one height per pair before the markup is built, so the rows render
-  // with the default already ticked rather than empty.
-  state.lifts = Array.from({ length: state.qty }, () => defaultLift());
+  // One slot per pair, all empty: the heights are asked for one pair at a
+  // time and the first row is the first thing to tap.
+  state.lifts = Array.from({ length: state.qty }, () => null);
+  state.revealed = 0;
 
   mount.innerHTML = productPage();
 
@@ -879,14 +1005,15 @@ function renderProduct(prod) {
       (i) => i.dataset.label === label || (want && liftFor(i.dataset.label) === want)
     );
     if (!matches.length) return false;
-    // A height chosen on the home page applies to every pair in the order.
-    // They can still change any individual pair afterwards.
-    matches.forEach((input) => {
-      if (!input.checked) {
-        input.checked = true;
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-    });
+    /* Fills PAIR ONE only, then lets the normal change handler reveal pair
+     * two. It used to set every pair at once, which with the rows revealed one
+     * at a time would silently finish the whole height step from the home
+     * page — the visitor would never see the other pairs they were buying. */
+    const first = matches.find((i) => i.dataset.pair === "0") || matches[0];
+    if (!first.checked) {
+      first.checked = true;
+      first.dispatchEvent(new Event("change", { bubbles: true }));
+    }
     return true;
   }
 
@@ -917,7 +1044,9 @@ function renderProduct(prod) {
   setQty(state.qty);
   // The page is one screen now, so ViewContent fires on arrival rather than
   // off a step transition that no longer exists.
-  track("viewContent", { value: packPrice(1), qty: 1 });
+  // packTotal, not packPrice: the value Meta optimises against should be what
+  // a single pair actually costs (A$49.95), not the price before shipping.
+  track("viewContent", { value: packTotal(1), qty: 1 });
 }
 
 function showLoading() {
@@ -1152,13 +1281,18 @@ async function onBuy(e) {
     const url = redirect?.redirectSession?.fullUrl;
     if (!url) throw new Error("Wix did not return a checkout URL.");
 
-    // Wix's own total when the review step got one, else the bundle price.
-    // Spread the variant id in only when there is one. Setting the key to
-    // undefined would override the helper's product-id fallback and send no
-    // content_ids at all, which is worse than sending the coarse one.
+    /* Wix's own total when it has priced the order, else the mirrored total.
+     *
+     * packTotal, not packPrice: on the fallback path a single pair used to be
+     * reported to the ad platform as A$40 when the customer is charged
+     * A$49.95, so conversions were valued below what they earned.
+     *
+     * Spread the variant id in only when there is one. Setting the key to
+     * undefined would override the helper's product-id fallback and send no
+     * content_ids at all, which is worse than sending the coarse one. */
     const variantId = currentVariantId();
     const order = {
-      value: state.total ?? packPrice(state.qty),
+      value: state.total ?? packTotal(state.qty),
       qty: state.qty,
       ...(variantId ? { contentId: variantId } : {}),
     };

@@ -364,6 +364,24 @@ section:first-of-type {
   pointer-events: none;
 }
 
+/* The last choice has been made and this is the only thing left to do.
+   A ring rather than a colour change: the button is already lime, and the one
+   thing it must not do is stop being the lime-with-ink pair that passes AA. */
+.btn.is-ready {
+  box-shadow: 0 0 0 3px hsl(42 31% 94% / 0.9), 0 0 0 6px var(--lime);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn.is-ready {
+    animation: btn-ready 0.45s var(--ease-slide, ease) 1;
+  }
+}
+
+@keyframes btn-ready {
+  from { transform: scale(0.985); }
+  to { transform: none; }
+}
+
 .btn-block {
   width: 100%;
 }
@@ -2086,6 +2104,32 @@ html.no-anim .home-view {
   border-radius: var(--radius);
 }
 
+/* On a phone the square photograph was taking roughly half the first screen,
+   with the panel's own top padding above it — so the pair pills and the price
+   started below the fold. Trim the padding and cap the picture's height so the
+   first decision and the price are on screen on arrival.
+
+   `cover`, not `contain`: most of the dead space is INSIDE the photograph.
+   Every one of these is shot square with the insole in a band across the
+   middle and cream above and below it, so letterboxing a square into a short
+   box just reproduces the empty margin that was the complaint. Cropping to a
+   landscape box takes that margin off and nothing else — the product sits
+   centred in all of them, which is why `object-position` is left alone. */
+@media (max-width: 55.9375rem) {
+  .flow-body > .flow-inner {
+    padding-top: 0.4rem;
+  }
+
+  .pdp {
+    gap: 0.9rem;
+  }
+
+  .pdp-media img {
+    height: 26vh;
+    object-fit: cover;
+  }
+}
+
 /* --- the buy column --- */
 
 .pdp-step {
@@ -2229,6 +2273,36 @@ html.no-anim .home-view {
   font-size: 0.9rem;
 }
 
+/* The total, directly under the pair pills. The pack count is the only thing
+   that changes the price, so this is readable from the first paint — there is
+   nothing further down the page for it to wait on. */
+.pdp-price {
+  margin: 0.6rem 0 1.2rem;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.pdp-price:empty {
+  display: none;
+}
+
+/* --- one pair at a time --- */
+
+/* A revealed row arrives rather than appearing: at the same moment the panel
+   scrolls it up under the thumb, so without this the two read as a jump. */
+@media (prefers-reduced-motion: no-preference) {
+  .pair-row {
+    animation: pair-in 0.3s var(--ease-slide, ease) 1;
+  }
+}
+
+@keyframes pair-in {
+  from { opacity: 0; transform: translateY(0.4rem); }
+  to { opacity: 1; transform: none; }
+}
+
 .pdp-ship {
   margin: 0.55rem 0 0;
   color: var(--ink-soft);
@@ -2364,6 +2438,15 @@ html.no-anim .home-view {
 .pair-row {
   display: grid;
   gap: 0.35rem;
+}
+
+/* `display: grid` above beats the browser's own `[hidden] { display: none }`,
+   so without this the rows for pairs not yet reached stay on screen — the
+   hidden attribute is set, the row renders anyway, and "one pair at a time"
+   silently does nothing. Any display rule on an element that gets hidden
+   needs its own [hidden] escape. */
+.pair-row[hidden] {
+  display: none;
 }
 
 .pair-label {
