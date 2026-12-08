@@ -145,6 +145,12 @@ p {
   max-width: 34rem;
 }
 
+/* Its own line, without a <br> that would also break the sentence apart at
+   whatever width the text happens to reflow to. */
+.lede-lead {
+  display: block;
+}
+
 .muted {
   color: var(--muted);
 }
