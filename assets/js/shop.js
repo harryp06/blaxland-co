@@ -538,7 +538,7 @@ function heightRows() {
     .map(
       (chosen, i) => `
           <div class="pair-row"${i > state.revealed ? " hidden" : ""}>
-            <span class="pair-label">Pair ${i + 1}</span>
+            <span class="pair-label">Pair ${i + 1} of ${state.qty}</span>
             <div class="opt-grid opt-grid-lift" role="radiogroup" aria-label="Height for pair ${i + 1}">${o.choices
         .map(
           (c) => `
@@ -747,22 +747,6 @@ function renderPackStrip() {
   box.innerHTML = packStripInner();
 }
 
-/* An in-shoe photograph for the lift that is chosen.
- *
- * Only where the height in the photograph is confirmed. Boost has no
- * confirmed in-shoe shot, so it shows nothing rather than borrowing another
- * lift's picture — a photo captioned with the wrong height is a claim, not a
- * placeholder. */
-const LIFT_IN_SHOE = {
-  20: ["assets/img/chelsea_AIR-2.0cm_IMG_0713.jpg",
-       "A BLAXLAND AIR insole in the heel of a black Chelsea boot.",
-       "Shown: Air in a Chelsea boot"],
-  29: ["assets/img/work-boot_MAX-2.9cm_IMG_0717.jpg",
-       "A BLAXLAND AIR insole in the heel of a work boot.",
-       "Shown: Max in a work boot"],
-  13: null,
-};
-
 /* The one picture at the top of the page: whatever is being bought right now.
  * Replaced at runtime by the pack photograph for this selection, or by the
  * profile of the chosen lift when no pack photograph has been identified. */
@@ -805,16 +789,10 @@ function productPage() {
 
         <h4 class="pdp-step">Height</h4>
         <div id="pdp-heights">${heightRows()}</div>
-        <figure class="pdp-inshoe" id="pdp-inshoe" hidden>
-          <img alt="" width="1200" height="900" loading="lazy" decoding="async">
-          <figcaption></figcaption>
-        </figure>
 
         <h4 class="pdp-step" id="pdp-size-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
         <p class="pdp-hint">One size for the order. Between sizes? Size up.</p>
-
-        <p class="pdp-selected" id="pdp-selected"></p>
       </div>
 
       <div class="pdp-checkout">
@@ -941,6 +919,20 @@ function slideTo(target, anchorTop) {
   });
 }
 
+/* Mark the pair whose height is being asked for.
+ *
+ * The page opens with 2 pairs ALREADY selected for them — it is the badged
+ * recommendation, pre-ticked before the visitor has done anything. So the
+ * next decision, picking a height, can read as optional: nothing on screen
+ * says it is their turn. The active row gets a panel, an accent edge and a
+ * "Pair 1 of 2" label so the count is visible from the row itself. */
+function markActivePair() {
+  const rows = [...document.querySelectorAll(".pair-row")];
+  if (!rows.length) return;
+  const blank = state.lifts.findIndex((l) => !l);
+  rows.forEach((row, i) => row.classList.toggle("is-active", i === blank));
+}
+
 function wireHeights(root) {
   root.querySelectorAll("input[data-pair]").forEach((input) =>
     input.addEventListener("change", () => {
@@ -989,8 +981,6 @@ function wireHeights(root) {
 
 function updateActions() {
   const buy = el("#buy");
-  const sel = el("#pdp-selected");
-  const size = chosen(flow.sizeOpt);
   const mms = chosenMm();
   const first = state.lifts[0] ? liftFor(state.lifts[0].label) : null;
 
@@ -1005,48 +995,14 @@ function updateActions() {
   // five-pack, which can never have one.
   renderPackStrip();
 
-  // The in-shoe photograph follows the first pair, where its height is confirmed.
-  const box = el("#pdp-inshoe");
-  if (box) {
-    const inShoe = first ? LIFT_IN_SHOE[liftKey(first)] : null;
-    if (inShoe) {
-      const im = box.querySelector("img");
-      if (im && im.getAttribute("src") !== inShoe[0]) {
-        im.src = inShoe[0];
-        im.alt = inShoe[1];
-      }
-      box.querySelector("figcaption").textContent = inShoe[2];
-      box.hidden = false;
-    } else {
-      box.hidden = true;
-    }
-  }
-
   /* The total, from the first paint. The pack count is the only thing that
    * changes it, so there is no reason to make anyone choose a height and a
    * size before they are told what they will pay. */
   const priceNode = el("#pdp-price");
   if (priceNode) priceNode.textContent = priceLine();
 
-  if (sel) {
-    if (!ready()) {
-      // Name the one decision in front of them, not everything outstanding.
-      const blank = state.lifts.findIndex((l) => !l);
-      sel.textContent =
-        blank !== -1 ? `Pick a height for pair ${blank + 1}.` : "Pick your size.";
-    } else {
-      // Group the heights so three of the same reads as "3 × 0.78"" rather
-      // than the same figure listed three times.
-      const counts = new Map();
-      for (const l of state.lifts) {
-        const spec = liftFor(l.label);
-        const key = spec ? `${spec.inch} (${spec.cm})` : l.label;
-        counts.set(key, (counts.get(key) || 0) + 1);
-      }
-      const parts = [...counts].map(([k, n]) => (n > 1 ? `${n} × ${k}` : k));
-      sel.textContent = `${parts.join(" + ")} · AU ${sizeLabel(size.label)}`;
-    }
-  }
+  // Which pair is being asked for, so the row can say so and stand out.
+  markActivePair();
 
   if (buy) {
     const can = ready();
@@ -1395,15 +1351,24 @@ async function onBuy(e) {
   const msg = el("#shop-msg");
   const prod = state.product;
 
-  const missing = prod.options
-    .map((o) => o.name)
-    .filter((n) => !state.selection[n]);
-  if (missing.length) {
-    msg.textContent = `Choose your ${missing
-      .map((n) => n.toLowerCase())
-      .join(" and ")} first.`;
+  /* 🔴 This guard used to require state.selection[name] for EVERY product
+   * option, including Lift. When heights became per-pair they moved out of
+   * state.selection and into state.lifts, so state.selection["Lift"] was
+   * never set again — every click bailed out with "Choose your lift first"
+   * and Wix was never called. Checkout was dead for every order.
+   *
+   * ready() is the one definition of a complete order: a size, and a height
+   * on every pair. The same function decides whether the button is live, so
+   * the button and the handler can no longer disagree. */
+  if (!ready()) {
+    const blank = state.lifts.findIndex((l) => !l);
+    msg.textContent =
+      blank !== -1
+        ? `Choose a height for pair ${blank + 1} first.`
+        : "Choose your size first.";
     return;
   }
+  msg.textContent = "";
 
   btn.setAttribute("aria-disabled", "true");
   const original = btn.textContent;

@@ -40,6 +40,11 @@ PAIRS = [
     ("buy: option edge",     "--line",    "--paper",   3.0),
     ("buy: thumb edge",      "--line",    "--paper-2", 1.5),
     ("buy: lime tag on ink", "--lime",    "--ink",     4.5),
+    # The active pair row: panel is --paper-2, accent edge is --lime-ink.
+    # The LABEL must be --ink, not --lime-ink -- the green measures 4.1:1 on
+    # --paper-2 and this is small text, so it would miss AA.
+    ("buy: active pair label","--ink",     "--paper-2", 4.5),
+    ("buy: active pair edge", "--lime-ink","--paper",   3.0),
     ("buy: paper on ink pill","--paper",  "--ink",     4.5),
     # Product screen (dark)
     ("flow: option edge",    "--line-dark","--surface", 3.0),

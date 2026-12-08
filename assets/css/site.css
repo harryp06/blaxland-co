@@ -2259,12 +2259,6 @@ html.no-anim .home-view {
 
 /* --- pairs --- */
 
-.pdp-selected {
-  margin: 0;
-  color: var(--ink);
-  font-size: 0.9rem;
-}
-
 /* The total, directly under the pair pills. The pack count is the only thing
    that changes the price, so this is readable from the first paint — there is
    nothing further down the page for it to wait on. */
@@ -2493,31 +2487,9 @@ html.no-anim .home-view {
 
 /* --- the one on the product page, under the height pills --- */
 
-.pdp-inshoe {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0.7rem 0 0;
-  padding: 0.35rem 0.6rem 0.35rem 0.35rem;
-  border-radius: 12px;
-  background: #fff;
-}
 
-.pdp-inshoe[hidden] {
-  display: none;
-}
 
-.pdp-inshoe img {
-  flex: 0 0 auto;
-  width: 4.5rem;
-  height: 3.4rem;
-  object-fit: contain;
-}
 
-.pdp-inshoe figcaption {
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-}
 
 /* ---------- a height per pair ----------
    The heights in a pack do not have to match. Someone whose work boots take
@@ -2542,6 +2514,25 @@ html.no-anim .home-view {
    needs its own [hidden] escape. */
 .pair-row[hidden] {
   display: none;
+}
+
+/* The pair whose height is being asked for.
+   The page opens with the 2-pair recommendation already ticked, so without
+   this the next decision reads as optional. --paper-2 and --lime-ink are both
+   existing tokens and both already pass against this ground. */
+.pair-row.is-active {
+  background: var(--paper-2);
+  border-left: 3px solid var(--lime-ink);
+  border-radius: 0 10px 10px 0;
+  margin-left: -0.75rem;
+  padding: 0.5rem 0.6rem 0.6rem 0.72rem;
+}
+
+/* --ink, not --lime-ink: the green measures 4.1:1 on --paper-2 and this label
+   is small text, so it would miss AA's 4.5. The accent lives on the border
+   instead, which is non-text and only needs 3:1 (it measures 4.9). */
+.pair-row.is-active .pair-label {
+  color: var(--ink);
 }
 
 .pair-label {
