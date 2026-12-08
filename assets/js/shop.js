@@ -690,17 +690,26 @@ function packStripInner() {
     })
     .join("");
 
-  // The same sentence a screen reader gets instead of counting <li>s.
   const picked = state.lifts.filter(Boolean).length;
-  const summary =
-    picked === state.qty
-      ? `${state.qty} ${state.qty === 1 ? "pair" : "pairs"}`
-      : `${state.qty} ${state.qty === 1 ? "pair" : "pairs"} · ${
-          state.qty - picked
-        } still to choose`;
+  const pairs = `${state.qty} ${state.qty === 1 ? "pair" : "pairs"}`;
+
+  /* The shoe size belongs here too: the thumbnails say which heights are
+   * coming, and without the size that is only half of what was ordered.
+   * While something is still outstanding, say which — this line is the only
+   * running summary of the order. */
+  let rest;
+  if (picked < state.qty) {
+    rest = `${state.qty - picked} height${state.qty - picked === 1 ? "" : "s"} to pick`;
+  } else {
+    const size = chosen(flow.sizeOpt);
+    rest = size ? `Size AU ${sizeLabel(size.label)}` : "pick a size";
+  }
 
   return `
-    <p class="pack-strip-title">In the box <span>${text(summary)}</span></p>
+    <p class="pack-strip-title">
+      <span class="pack-strip-label">Inside your order</span>
+      <span class="pack-strip-sum">${text(pairs)} &middot; ${text(rest)}</span>
+    </p>
     <ul class="pack-strip-items" style="--n:${state.qty}">${slots}</ul>`;
 }
 
@@ -724,10 +733,14 @@ function renderPackStrip() {
     return;
   }
 
+  // The size is part of the summary line now, so a size change has to
+  // invalidate the strip too — otherwise it keeps saying "pick a size".
   const sig =
     state.qty +
     "|" +
-    state.lifts.map((l) => (l ? liftFor(l.label)?.mm ?? "?" : "")).join(",");
+    state.lifts.map((l) => (l ? liftFor(l.label)?.mm ?? "?" : "")).join(",") +
+    "|" +
+    (chosen(flow.sizeOpt)?.choiceId || "");
   if (sig === stripSignature) return;
   stripSignature = sig;
   box.hidden = false;
@@ -754,16 +767,6 @@ const LIFT_IN_SHOE = {
  * Replaced at runtime by the pack photograph for this selection, or by the
  * profile of the chosen lift when no pack photograph has been identified. */
 const SHOTS = [LIFT_SHOTS[20]];
-
-/* The pictures at the foot of the page. Fixed, not a thumbnail strip — they
- * show the product rather than offering another control to operate. */
-const GALLERY = [
-  ["assets/img/brown-dress_IMG_0710.jpg",
-   "A BLAXLAND AIR insole in the heel of a brown leather dress shoe."],
-  ["assets/img/stacked-side.jpg", "A pair stacked and seen from the side, the green wedge visible under the grey top."],
-  ["assets/img/pair-three-quarter.jpg", "A pair of insoles at a three-quarter angle, grey textured top facing up."],
-  ["assets/img/top-and-underside.jpg", "Two insoles turned to show both faces: the grey top and the green underside."],
-];
 
 function pairPills() {
   const BADGE = { 2: "Recommended", 5: "Best value" };
@@ -800,9 +803,7 @@ function productPage() {
         ${pairPills()}
         <p class="pdp-price" id="pdp-price" aria-live="polite">${text(priceLine())}</p>
 
-        <h4 class="pdp-step">
-          Height <span class="pdp-note">one per pair</span>
-        </h4>
+        <h4 class="pdp-step">Height</h4>
         <div id="pdp-heights">${heightRows()}</div>
         <figure class="pdp-inshoe" id="pdp-inshoe" hidden>
           <img alt="" width="1200" height="900" loading="lazy" decoding="async">
@@ -815,12 +816,6 @@ function productPage() {
 
         <p class="pdp-selected" id="pdp-selected"></p>
       </div>
-
-      <div class="pdp-gallery">${GALLERY.map(
-        ([src, alt]) => `
-        <img src="${src}" alt="${text(alt)}" width="1200" height="1200"
-             loading="lazy" decoding="async">`
-      ).join("")}</div>
 
       <div class="pdp-checkout">
         <a class="btn btn-block" id="buy" role="button" href="#checkout">Checkout</a>
