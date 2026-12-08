@@ -786,10 +786,16 @@ function productPage() {
       <div class="pdp-media">
         <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
              width="1200" height="1200" decoding="async">
-        <figure class="pack-strip" id="pack-strip"></figure>
       </div>
 
       <div class="pdp-buy">
+        <!-- Sticks to the top of the buy column while the order is being
+             built, so what is being bought never scrolls out of sight. It
+             lives here rather than in .pdp-media because a sticky element can
+             only travel inside its own parent, and .pdp-media ends with the
+             photograph. -->
+        <figure class="pack-strip" id="pack-strip" hidden></figure>
+
         <h4 class="pdp-step">How many pairs?</h4>
         ${pairPills()}
         <p class="pdp-price" id="pdp-price" aria-live="polite">${text(priceLine())}</p>
@@ -894,10 +900,45 @@ function setQty(n) {
  * The next pair lands exactly where the thumb just tapped, so a three-pack is
  * three taps in one place rather than three taps chasing the page. Scrolls the
  * flow panel, which is the scroller here — the window itself does not move. */
+/* The top of the usable area: below the sticky "In the box" strip when it is
+ * showing, otherwise the top of the panel. Anything scrolled above this line
+ * is behind something. */
+function usableTop() {
+  const scroller = el("#flow-body");
+  if (!scroller) return 0;
+  const strip = el("#pack-strip");
+  const base =
+    strip && !strip.hidden
+      ? strip.getBoundingClientRect().bottom
+      : scroller.getBoundingClientRect().top;
+  return base + 8;
+}
+
+/* Bring the size step into reach.
+ *
+ * Anchoring it to the thumb like a pair row put the *heading* where the thumb
+ * was, around two thirds down — which left the size buttons running off the
+ * bottom and the last row sitting behind the sticky Checkout bar, so the step
+ * it had just scrolled to could not actually be used. Putting the heading at
+ * the top of the usable area instead gives the buttons the whole screen. */
+function revealSizeStep() {
+  const scroller = el("#flow-body");
+  const head = el("#pdp-size-step");
+  if (!scroller || !head) return;
+  const delta = head.getBoundingClientRect().top - usableTop();
+  if (Math.abs(delta) < 2) return;
+  scroller.scrollBy({
+    top: delta,
+    behavior: prefersReducedMotion() ? "auto" : "smooth",
+  });
+}
+
 function slideTo(target, anchorTop) {
   const scroller = el("#flow-body");
   if (!scroller || !target || anchorTop == null) return;
-  const delta = target.getBoundingClientRect().top - anchorTop;
+  // Never leave the target underneath the sticky strip.
+  const top = Math.max(anchorTop, usableTop());
+  const delta = target.getBoundingClientRect().top - top;
   if (Math.abs(delta) < 2) return;
   scroller.scrollBy({
     top: delta,
@@ -921,10 +962,11 @@ function wireHeights(root) {
         label: input.dataset.label,
       };
 
-      /* Where to slide to next. Only ever forward: changing a pair they
-       * already chose leaves the page where it is rather than yanking them
-       * somewhere they didn't ask to go. */
+      /* Where to go next. Only ever forward: changing a pair they already
+       * chose leaves the page where it is rather than yanking them somewhere
+       * they didn't ask to go. */
       let target = null;
+      let toSize = false;
       if (i === state.revealed && state.revealed < state.qty - 1) {
         state.revealed += 1;
         const next = root.querySelectorAll(".pair-row")[state.revealed];
@@ -938,11 +980,14 @@ function wireHeights(root) {
         !chosen(flow.sizeOpt)
       ) {
         // Last pair done and no size yet: the size step is the next decision.
-        target = el("#pdp-size-step");
+        toSize = true;
       }
 
+      // After updateActions, so the strip has rendered and the measurements
+      // below are taken against the layout the visitor will actually see.
       updateActions();
-      if (target) slideTo(target, anchorTop);
+      if (toSize) revealSizeStep();
+      else if (target) slideTo(target, anchorTop);
     })
   );
 }

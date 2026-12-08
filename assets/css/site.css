@@ -2302,43 +2302,57 @@ html.no-anim .home-view {
    order depictable when no photograph of that exact combination exists —
    which is 34 of the 40 combinations, and all 21 five-packs. */
 
+/* Pinned to the top of the buy column: what is being ordered stays on screen
+   for the whole walk, instead of scrolling away behind the choices. Compact,
+   because a persistent bar is paid for on every screen. */
 .pack-strip {
-  margin: 0.6rem 0 0;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0 0.55rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--paper-2);
 }
 
-/* figure carries display:block from the UA sheet. [hidden] does win here on
-   specificity, but .pair-row was hidden-in-name-only for exactly this kind of
-   reason, so this is spelled out rather than relied upon. */
+/* figure carries display:block from the UA sheet, and the flex above would
+   beat [hidden] outright. .pair-row was hidden-in-name-only for exactly this
+   reason, so it is spelled out. */
 .pack-strip[hidden] {
   display: none;
 }
 
 .pack-strip-title {
-  display: flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  margin: 0 0 0.4rem;
+  display: grid;
+  gap: 0;
+  margin: 0;
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .pack-strip-title span {
   color: var(--ink-soft);
   font-weight: 400;
-  letter-spacing: 0.02em;
+  font-size: 0.68rem;
+  letter-spacing: 0.01em;
   text-transform: none;
+  white-space: normal;
 }
 
-/* --n is the pair count, set inline. Columns are even and shrink on a narrow
-   screen, but a one-pair order gets a thumbnail, not a 350px slab. */
+/* --n is the pair count, set inline, so five slots stay thumbnails rather
+   than stretching across the bar. */
 .pack-strip-items {
   display: grid;
-  grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
-  gap: 0.4rem;
-  max-width: calc(var(--n, 1) * 4.5rem + (var(--n, 1) - 1) * 0.4rem);
+  grid-template-columns: repeat(var(--n, 1), minmax(0, 2.5rem));
+  gap: 0.3rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2346,7 +2360,7 @@ html.no-anim .home-view {
 
 .pack-slot {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.1rem;
   justify-items: center;
 }
 
@@ -2355,7 +2369,7 @@ html.no-anim .home-view {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .pack-slot img {
@@ -2363,16 +2377,16 @@ html.no-anim .home-view {
   background: var(--paper-2);
 }
 
-/* A pair whose height has not been chosen yet. Dashed so it reads as a slot
-   waiting to be filled rather than a product that looks like nothing. */
+/* A pair whose height is not chosen yet: a slot waiting to be filled rather
+   than a product that looks like nothing. */
 .pack-slot-box {
-  border: 1px dashed var(--paper-2);
+  border: 1px dashed var(--line);
   background: transparent;
 }
 
 .pack-slot-label {
   color: var(--ink-soft);
-  font-size: 0.68rem;
+  font-size: 0.58rem;
   line-height: 1.2;
   text-align: center;
 }
