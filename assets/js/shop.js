@@ -590,40 +590,148 @@ function shotForLift(label) {
   return LIFT_SHOTS[liftKey(l)] || null;
 }
 
-/* --- what is actually in the box -----------------------------------------
+/* --- the atoms: one pair, at each height ---------------------------------
+ *
+ * These three are the only product photographs the order needs. A three-pack
+ * of 0.78" is this photograph of a 0.78" pair, three times — so the strip
+ * below composes any order out of these rather than needing a photograph of
+ * the combination itself.
+ *
+ * That matters because the combinations cannot be photographed. Heights are
+ * chosen per pair from three options across pack sizes 1/2/3/5, which is
+ * **40 distinct combinations**, and only ONE pair of each height physically
+ * exists. Seven of the forty are shootable; thirty-three need stock nobody
+ * owns — every same-height multi-pack needs four or more insoles of one
+ * height, and a five-pack needs ten. Shooting the combinations was never
+ * going to finish, and forty photographs is ~7 MB against these three at
+ * ~544 KB.
+ *
+ * `-480.webp` thumbnails are 7-8 KB each, and repeating one `src` five times
+ * is a single cached request — so five pairs of one height costs no more
+ * than one. */
+const PAIR_SHOTS = {
+  13: ["assets/img/pack-1-13.jpg", "One pair of Boost insoles, 0.5 inch of lift."],
+  20: ["assets/img/pack-1-20.jpg", "One pair of Air insoles, 0.78 inch of lift."],
+  29: ["assets/img/pack-1-29.jpg", "One pair of Max insoles, 1.15 inch of lift."],
+};
+
+/* --- the photograph at the top of the page -------------------------------
  *
  * Harry identified these against the physical samples on 2026-11-29. Keyed by
  * pack size and the heights in it, millimetres ascending, so [29,20] and
  * [20,29] are the same box.
  *
- * ⚠️ Every one of the multi-pair photographs shows DIFFERENT heights — a
- * two-pack is one 0.78" pair and one 1.15" pair, not two of the same. The Wix
- * catalogue currently sells one height per order with a quantity discount, so
- * two pairs there means four identical insoles. Until that is reconciled
- * these multi-pair entries cannot be reached: nothing in the page can
- * currently produce a two-height key. They are recorded here so the
- * identification is not lost.
+ * Six of the forty combinations have a real photograph. They are better
+ * pictures than a row of thumbnails, so they are still used where they exist.
+ * Everything else falls back to the first pair's profile up top and relies on
+ * the strip underneath to show what the order actually contains.
  *
  * A missing combination is null, never the nearest photograph. Showing a
  * customer a box that is not the one they are buying is the whole reason this
  * table exists. */
 const PACK_SHOTS = {
-  "1:13": ["assets/img/pack-1-13.jpg", "One pair of Boost insoles, 0.5 inch of lift."],
-  "1:20": ["assets/img/pack-1-20.jpg", "One pair of Air insoles, 0.78 inch of lift."],
-  "1:29": ["assets/img/pack-1-29.jpg", "One pair of Max insoles, 1.15 inch of lift."],
+  "1:13": PAIR_SHOTS[13],
+  "1:20": PAIR_SHOTS[20],
+  "1:29": PAIR_SHOTS[29],
   "2:20-29": ["assets/img/pack-2-20-29.jpg", "Two pairs: one Air at 0.78 inch and one Max at 1.15 inch."],
   "2:13-20": ["assets/img/pack-2-13-20.jpg", "Two pairs: one Boost at 0.5 inch and one Air at 0.78 inch."],
   "3:13-20-29": ["assets/img/pack-3-13-20-29.jpg", "Three pairs: Boost, Air and Max, 0.5, 0.78 and 1.15 inch."],
 
-  // Identified as missing by Harry, not merely unmapped:
+  // Identified as missing by Harry, not merely unmapped. It is also the one
+  // remaining combination that COULD still be shot with the insoles on hand:
   "2:13-29": null, // no photograph of a 0.5 + 1.15 two-pack was taken
-  // Five-packs have no photograph at all — only three pairs exist to shoot.
+  // Five-packs have no photograph and cannot have one: ten insoles, three own.
 };
 
 function packShot(qty, mms) {
   if (!qty || !mms || !mms.length) return null;
   const key = qty + ":" + mms.slice().sort((a, b) => a - b).join("-");
   return PACK_SHOTS[key] || null;
+}
+
+/* --- "In the box": one thumbnail per pair --------------------------------
+ *
+ * The strip is what makes every combination depictable. One slot per pair in
+ * the order; a slot filled with the photograph of that pair's height once it
+ * is chosen, an empty numbered slot until then. Three pairs look like three
+ * pairs, five look like five, and a five-pack of one height is that height's
+ * photograph five times — which is literally what arrives.
+ *
+ * Thumbnails carry no alt text: the visible label beside each one already
+ * names the height, and five identical alts would be read out five times. */
+function stripThumb(mm, label) {
+  const shot = PAIR_SHOTS[mm];
+  if (!shot) return "";
+  const webp = shot[0].replace(/\.jpg$/, "-480.webp");
+  return `
+    <li class="pack-slot is-filled">
+      <picture>
+        <source type="image/webp" srcset="${text(webp)}">
+        <img src="${text(shot[0])}" alt="" width="480" height="480"
+             loading="lazy" decoding="async">
+      </picture>
+      <span class="pack-slot-label">${text(label)}</span>
+    </li>`;
+}
+
+function emptySlot(i) {
+  return `
+    <li class="pack-slot">
+      <span class="pack-slot-box" aria-hidden="true"></span>
+      <span class="pack-slot-label">Pair ${i + 1}</span>
+    </li>`;
+}
+
+function packStripInner() {
+  const slots = state.lifts
+    .map((l, i) => {
+      const spec = l ? liftFor(l.label) : null;
+      return spec ? stripThumb(liftKey(spec), spec.inch) : emptySlot(i);
+    })
+    .join("");
+
+  // The same sentence a screen reader gets instead of counting <li>s.
+  const picked = state.lifts.filter(Boolean).length;
+  const summary =
+    picked === state.qty
+      ? `${state.qty} ${state.qty === 1 ? "pair" : "pairs"}`
+      : `${state.qty} ${state.qty === 1 ? "pair" : "pairs"} · ${
+          state.qty - picked
+        } still to choose`;
+
+  return `
+    <p class="pack-strip-title">In the box <span>${text(summary)}</span></p>
+    <ul class="pack-strip-items" style="--n:${state.qty}">${slots}</ul>`;
+}
+
+/* Rebuilt only when the order actually changes, so re-rendering the page for
+ * an unrelated reason doesn't swap every <img> out and back in. */
+let stripSignature = null;
+
+function renderPackStrip() {
+  const box = el("#pack-strip");
+  if (!box) return;
+
+  /* Nothing chosen yet: stay out of the way. A row of empty boxes on arrival
+   * answers a question the visitor has not been asked — it sits ABOVE "How
+   * many pairs?", and it costs ~160px of the first screen to say nothing.
+   * It appears on the first height chosen and fills from there. */
+  const picked = state.lifts.filter(Boolean).length;
+  if (!picked) {
+    box.hidden = true;
+    box.innerHTML = "";
+    stripSignature = null;
+    return;
+  }
+
+  const sig =
+    state.qty +
+    "|" +
+    state.lifts.map((l) => (l ? liftFor(l.label)?.mm ?? "?" : "")).join(",");
+  if (sig === stripSignature) return;
+  stripSignature = sig;
+  box.hidden = false;
+  box.innerHTML = packStripInner();
 }
 
 /* An in-shoe photograph for the lift that is chosen.
@@ -678,6 +786,7 @@ function productPage() {
       <div class="pdp-media">
         <img id="pdp-img" src="${SHOTS[0][0]}" alt="${text(SHOTS[0][1])}"
              width="1200" height="1200" decoding="async">
+        <figure class="pack-strip" id="pack-strip"></figure>
       </div>
 
       <div class="pdp-buy">
@@ -850,6 +959,11 @@ function updateActions() {
    * profile of the first pair's height. Never another box's photo. */
   const shot = packShot(state.qty, mms) || (first ? LIFT_SHOTS[liftKey(first)] : null);
   if (shot) setShot(shot[0], shot[1]);
+
+  // What the order actually contains, pair by pair. This is what covers the
+  // 34 combinations with no photograph of their own — including every
+  // five-pack, which can never have one.
+  renderPackStrip();
 
   // The in-shoe photograph follows the first pair, where its height is confirmed.
   const box = el("#pdp-inshoe");

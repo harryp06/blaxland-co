@@ -2103,7 +2103,9 @@ html.no-anim .home-view {
 
 /* --- the photograph --- */
 
-.pdp-media img {
+/* Direct child only: the "In the box" thumbnails are also imgs inside
+   .pdp-media, and must not inherit the main photograph's sizing. */
+.pdp-media > img {
   display: block;
   width: 100%;
   height: auto;
@@ -2130,7 +2132,7 @@ html.no-anim .home-view {
     gap: 0.9rem;
   }
 
-  .pdp-media img {
+  .pdp-media > img {
     height: 26vh;
     object-fit: cover;
   }
@@ -2292,6 +2294,92 @@ html.no-anim .home-view {
 
 .pdp-price:empty {
   display: none;
+}
+
+/* --- "In the box" strip ---
+
+   One slot per pair, directly under the photograph. This is what makes an
+   order depictable when no photograph of that exact combination exists —
+   which is 34 of the 40 combinations, and all 21 five-packs. */
+
+.pack-strip {
+  margin: 0.6rem 0 0;
+}
+
+/* figure carries display:block from the UA sheet. [hidden] does win here on
+   specificity, but .pair-row was hidden-in-name-only for exactly this kind of
+   reason, so this is spelled out rather than relied upon. */
+.pack-strip[hidden] {
+  display: none;
+}
+
+.pack-strip-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0 0 0.4rem;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pack-strip-title span {
+  color: var(--ink-soft);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+/* --n is the pair count, set inline. Columns are even and shrink on a narrow
+   screen, but a one-pair order gets a thumbnail, not a 350px slab. */
+.pack-strip-items {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr));
+  gap: 0.4rem;
+  max-width: calc(var(--n, 1) * 4.5rem + (var(--n, 1) - 1) * 0.4rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pack-slot {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+}
+
+.pack-slot img,
+.pack-slot-box {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+
+.pack-slot img {
+  object-fit: cover;
+  background: var(--paper-2);
+}
+
+/* A pair whose height has not been chosen yet. Dashed so it reads as a slot
+   waiting to be filled rather than a product that looks like nothing. */
+.pack-slot-box {
+  border: 1px dashed var(--paper-2);
+  background: transparent;
+}
+
+.pack-slot-label {
+  color: var(--ink-soft);
+  font-size: 0.68rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.pack-slot.is-filled .pack-slot-label {
+  color: var(--ink);
+  font-weight: 700;
 }
 
 /* --- one pair at a time --- */
