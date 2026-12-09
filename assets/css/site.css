@@ -410,129 +410,185 @@ section:first-of-type {
   width: 100%;
 }
 
-/* ---------- why: the objections, answered ---------- */
+/* ---------- answers + fit guide + the alternative ----------
+   The three sections between the hero and the product. Scannable: the
+   question is the loudest thing in each block, the answer is two or three
+   lines, and nothing is hidden behind a control you have to operate. */
 
-.why-grid {
-  display: grid;
-  gap: 1rem;
-  margin-top: 2rem;
+.qa-h2 {
+  font-size: clamp(1.9rem, 7vw, 2.75rem);
+  margin: 0 0 1.5rem;
 }
 
-@media (min-width: 46rem) {
-  .why-grid {
-    grid-template-columns: repeat(2, 1fr);
+.qa-list {
+  display: grid;
+  gap: 1.75rem;
+}
+
+@media (min-width: 52rem) {
+  .qa-list {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+}
+
+/* The question carries the block. It was a hair above body size before,
+   which is why the answers had to be read rather than scanned. */
+.qa-item h3 {
+  font-family: var(--font-body);
+  font-size: clamp(1.15rem, 5vw, 1.35rem);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--fg);
+  margin: 0 0 0.6rem;
+  padding-left: 0.85rem;
+  border-left: 3px solid var(--lime);
+}
+
+.qa-item p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.97rem;
+  line-height: 1.65;
+}
+
+/* --- fit guide --- */
+
+.fit-intro {
+  color: var(--muted);
+  margin: 0 0 1.75rem;
+  max-width: 34rem;
+}
+
+.fit-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 52rem) {
+  .fit-list {
+    grid-template-columns: repeat(3, 1fr);
     gap: 1.25rem;
   }
 }
 
-.why-card {
+/* Photo beside the text on a phone, above it on a wide screen: at 390px a
+   stacked image would push the third option two screens down. */
+.fit-row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1rem;
+  align-items: center;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 1.4rem 1.3rem 1.2rem;
+  padding: 0.85rem;
 }
 
-.why-card h3 {
-  font-family: var(--font-body);
-  font-size: 1.02rem;
-  font-weight: 700;
-  line-height: 1.35;
-  margin: 0 0 0.7rem;
-  color: var(--fg);
-}
-
-.why-card p {
-  color: var(--muted);
-  font-size: 0.93rem;
-  line-height: 1.6;
-  margin: 0 0 0.8rem;
-}
-
-.why-card p:last-child {
-  margin-bottom: 0;
-}
-
-.why-card strong {
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.why-list {
-  margin: 0 0 0.8rem;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.5rem;
-}
-
-.why-list li {
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  padding-left: 0.9rem;
-  border-left: 2px solid var(--lime);
-}
-
-.why-list strong {
-  color: var(--fg);
-}
-
-.why-note {
-  font-size: 0.85rem !important;
-  color: var(--muted) !important;
-  border-top: 1px solid var(--border);
-  padding-top: 0.7rem;
-  margin-top: 0.9rem !important;
-}
-
-/* The comparison: the only place the page names the alternative. */
-.why-compare {
-  margin-top: 1rem;
-  padding: 1.5rem 1.3rem;
-  border: 1px solid var(--lime);
-  border-radius: 14px;
-  background: var(--surface-2);
-}
-
-@media (min-width: 46rem) {
-  .why-compare {
-    margin-top: 1.25rem;
+@media (min-width: 52rem) {
+  .fit-row {
+    grid-template-columns: 1fr;
+    align-items: start;
   }
 }
 
-.why-compare h3 {
-  font-family: var(--font-heading);
-  font-size: clamp(1.3rem, 4.5vw, 1.75rem);
-  margin: 0 0 0.7rem;
+.fit-shot {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.fit-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.fit-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+}
+
+.fit-name strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
   color: var(--fg);
 }
 
-.why-compare p {
+.fit-name span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--muted);
-  font-size: 0.95rem;
-  line-height: 1.6;
-  margin: 0 0 0.6rem;
 }
 
-.why-compare strong {
+.fit-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+/* The measured-heights claim, at the point the figures are read. */
+.fit-measured {
+  margin: 1.5rem 0 0;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.89rem;
+  line-height: 1.6;
+  max-width: 44rem;
+}
+
+.fit-measured strong {
+  color: var(--fg);
+}
+
+/* --- the alternative --- */
+
+.versus-card {
+  border: 1px solid var(--lime);
+  border-radius: 16px;
+  background: var(--surface-2);
+  padding: clamp(1.4rem, 5vw, 2.25rem);
+  max-width: 44rem;
+}
+
+.versus-card h2 {
+  font-size: clamp(1.75rem, 6vw, 2.5rem);
+  margin: 0 0 0.9rem;
+}
+
+.versus-copy {
+  color: var(--muted);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  margin: 0 0 1rem;
+}
+
+.versus-copy strong {
   color: var(--lime);
   font-weight: 700;
 }
 
-.why-compare .why-note strong {
-  color: var(--fg);
-}
-
-.why-cta {
-  margin-top: 1.8rem;
-  text-align: center;
-  display: grid;
-  gap: 0.9rem;
-  justify-items: center;
-}
-
-.why-cta .fineprint {
-  margin: 0;
+.versus-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.55;
+  margin: 0 0 1.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 
 /* ---------- marquee ---------- */
