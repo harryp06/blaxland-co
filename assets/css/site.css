@@ -209,6 +209,24 @@ section:first-of-type {
   padding: 0.6rem 1rem;
 }
 
+/* The second announcement bar: a warning, not a promotion. Ink on cream so it
+   reads as information and does not compete with the lime one above it. */
+.announce-note {
+  background: var(--paper-2);
+  color: var(--ink);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.announce-note strong {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .nav {
   position: sticky;
   top: 0;
@@ -390,6 +408,131 @@ section:first-of-type {
 
 .btn-block {
   width: 100%;
+}
+
+/* ---------- why: the objections, answered ---------- */
+
+.why-grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+@media (min-width: 46rem) {
+  .why-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+.why-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.4rem 1.3rem 1.2rem;
+}
+
+.why-card h3 {
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 0 0 0.7rem;
+  color: var(--fg);
+}
+
+.why-card p {
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.6;
+  margin: 0 0 0.8rem;
+}
+
+.why-card p:last-child {
+  margin-bottom: 0;
+}
+
+.why-card strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.why-list {
+  margin: 0 0 0.8rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.why-list li {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  padding-left: 0.9rem;
+  border-left: 2px solid var(--lime);
+}
+
+.why-list strong {
+  color: var(--fg);
+}
+
+.why-note {
+  font-size: 0.85rem !important;
+  color: var(--muted) !important;
+  border-top: 1px solid var(--border);
+  padding-top: 0.7rem;
+  margin-top: 0.9rem !important;
+}
+
+/* The comparison: the only place the page names the alternative. */
+.why-compare {
+  margin-top: 1rem;
+  padding: 1.5rem 1.3rem;
+  border: 1px solid var(--lime);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+@media (min-width: 46rem) {
+  .why-compare {
+    margin-top: 1.25rem;
+  }
+}
+
+.why-compare h3 {
+  font-family: var(--font-heading);
+  font-size: clamp(1.3rem, 4.5vw, 1.75rem);
+  margin: 0 0 0.7rem;
+  color: var(--fg);
+}
+
+.why-compare p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  margin: 0 0 0.6rem;
+}
+
+.why-compare strong {
+  color: var(--lime);
+  font-weight: 700;
+}
+
+.why-compare .why-note strong {
+  color: var(--fg);
+}
+
+.why-cta {
+  margin-top: 1.8rem;
+  text-align: center;
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+}
+
+.why-cta .fineprint {
+  margin: 0;
 }
 
 /* ---------- marquee ---------- */
