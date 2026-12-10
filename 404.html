@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page not found · BLAXLAND AIR</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0b0b0b" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B0B0B'/><text x='16' y='24' font-family='Helvetica,Arial,sans-serif' font-size='21' font-weight='bold' fill='%23D8FF00' text-anchor='middle'>B</text></svg>" />
+    <!-- Served by GitHub Pages for ANY missing address, at that address, so
+         every path here is absolute (/assets/...), never relative. -->
+    <link rel="stylesheet" href="/assets/css/site.css" />
+
+    <!-- Send the visitor straight to the store, keeping the query string so
+         old links still work: the welcome email used to point at the Base44
+         address /product/blaxland-30-v2?code=BLX15LND, and ?code= is what
+         applies the 15% coupon on the home page. Old product/shop/checkout
+         paths open the product screen (#lift); anything else goes home.
+         No tracking here on purpose: the home page fires the PageView, so a
+         redirected visit is counted once, not twice. -->
+    <script>
+      (function () {
+        var path = location.pathname.toLowerCase();
+        var toShop = /^\/(product|products|shop|store|order|checkout|cart)(\/|$)/.test(path);
+        location.replace("/" + location.search + (toShop ? "#lift" : location.hash));
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- Only seen if JavaScript is off or the redirect is blocked. -->
+    <main>
+      <section class="hero wrap">
+        <p class="eyebrow">Page not found</p>
+        <h1>This page has moved.</h1>
+        <p class="lede">Everything's on the home page now.</p>
+        <div class="hero-actions">
+          <a class="btn" href="/#lift">Choose your lift</a>
+          <a class="btn btn-ghost" href="/">Home</a>
+        </div>
+        <p class="fineprint" style="margin-top: 2rem">
+          Need a hand? Email
+          <a href="mailto:support@blaxland.co">support@blaxland.co</a>.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>
