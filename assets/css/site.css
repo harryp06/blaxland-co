@@ -1194,10 +1194,24 @@ html.no-anim .home-view {
   background: var(--muted-bg);
 }
 
+/* The same wordmark as the home page nav. It is a <button>, and buttons do
+   not inherit the page font or lose the browser's default grey pill on their
+   own — without the reset it rendered in the system font inside a bubble. */
 .flow-brand {
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  padding: 0.5rem 0.25rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-body);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  font-size: 0.95rem;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .flow-count {
@@ -2214,18 +2228,21 @@ html.no-anim .home-view {
   background: var(--paper);
 }
 
+/* The top bar stays black like the home page nav, so the brand banner carries
+   straight over from the landing page; only the page beneath it is cream. */
 .flow-bar {
-  background: var(--paper);
-  border-bottom: 1px solid var(--paper-2);
-  color: var(--ink);
+  min-height: 3.75rem;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
 }
 
 .flow-back {
-  color: var(--ink);
+  color: var(--fg);
 }
 
 .flow-brand {
-  color: var(--ink);
+  color: var(--fg);
 }
 
 /* On a phone: what it is and what it costs, then a compact photograph, then
