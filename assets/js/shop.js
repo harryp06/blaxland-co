@@ -20,15 +20,23 @@
 const CFG = window.WIX_CONFIG || {};
 const TOKENS_KEY = "blaxland_wix_tokens";
 
-/* `selection` holds the options that are the same across the whole order —
- * shoe size. `lifts` holds one chosen height PER PAIR, because the heights in
- * a pack do not have to match: a two-pack can be one 0.78" and one 1.15". */
+/* `selection` holds the ORDER-WIDE defaults — the shoe size answered in the
+ * Size step, which every pair starts from.
+ *
+ * `lifts` and `sizes` hold one entry PER PAIR, because neither has to match
+ * across a pack: a two-pack can be one 0.78" in a 7-8 and one 1.15" in an 8-10.
+ *
+ * A null in `sizes` means "no override — follow the order-wide size". That
+ * distinction is load-bearing: it is what lets a later change in the Size step
+ * still move every pair the visitor has not deliberately changed, instead of
+ * stranding pairs on a size they never picked. */
 const state = {
   client: null,
   version: null,
   product: null,
   selection: {},
   lifts: [],
+  sizes: [],
   qty: 2,
   total: null,
   /* How many pair rows are on screen. The heights are asked for one pair at a
@@ -552,9 +560,46 @@ function heightRows() {
               </label>`
         )
         .join("")}</div>
+            ${pairSizeBlock(i)}
           </div>`
     )
     .join("")}</div>`;
+}
+
+/* The optional per-pair size.
+ *
+ * Collapsed by default, and hidden outright until the Size step has been
+ * answered — before that there is no default to change and the control would
+ * be asking a question the visitor hasn't reached. Most orders are one size,
+ * so five open size grids would bury the heights they sit under; the toggle
+ * shows what the pair is currently on and opens the grid only on request.
+ *
+ * Rendered into the markup for every pair up front and shown or hidden by
+ * renderPairSizes(), rather than re-rendered when the default size lands: a
+ * full re-render of the rows would drop the lift radios mid-flow. */
+function pairSizeBlock(i) {
+  const o = flow.sizeOpt;
+  if (!o) return "";
+  return `
+            <div class="pair-size" data-pair-size="${i}" hidden>
+              <button type="button" class="pair-size-toggle" data-size-toggle="${i}"
+                      aria-expanded="false" aria-controls="pair-size-grid-${i}">
+                <span class="pair-size-current" data-size-current="${i}"></span>
+                <span class="pair-size-action">Change size</span>
+              </button>
+              <div class="opt-grid opt-grid-size pair-size-grid" id="pair-size-grid-${i}"
+                   role="radiogroup" aria-label="Size for pair ${i + 1}" hidden>${o.choices
+    .map(
+      (c) => `
+                <label class="opt">
+                  <input type="radio" name="size-${i}" value="${text(c.value)}"
+                         data-size-pair="${i}" data-option-id="${text(o.id || "")}"
+                         data-label="${text(c.label)}">
+                  <span class="opt-face">${sizeFace(c)}</span>
+                </label>`
+    )
+    .join("")}</div>
+            </div>`;
 }
 
 function optionButtons(o, group, face) {
@@ -701,8 +746,14 @@ function packStripInner() {
   if (picked < state.qty) {
     rest = `${state.qty - picked} height${state.qty - picked === 1 ? "" : "s"} to pick`;
   } else {
-    const size = chosen(flow.sizeOpt);
-    rest = size ? `Size AU ${sizeLabel(size.label)}` : "pick a size";
+    /* Sizes can now differ per pair, so a single "Size AU 7–8" would be a
+     * false summary of a mixed order. Name the size when every pair shares
+     * one, and say plainly that they don't when they don't — the per-pair
+     * rows above carry the detail. */
+    const sizes = state.lifts.map((_, i) => sizeFor(i));
+    if (sizes.some((s) => !s)) rest = "pick a size";
+    else if (sizesUniform()) rest = `Size AU ${sizeLabel(sizes[0].label)}`;
+    else rest = "Mixed sizes";
   }
 
   return `
@@ -735,12 +786,15 @@ function renderPackStrip() {
 
   // The size is part of the summary line now, so a size change has to
   // invalidate the strip too — otherwise it keeps saying "pick a size".
+  // Every pair's EFFECTIVE size goes in the signature, not just the order-wide
+  // one: changing one pair's size changes the summary from a named size to
+  // "Mixed sizes", and keying on the default alone would leave that stale.
   const sig =
     state.qty +
     "|" +
     state.lifts.map((l) => (l ? liftFor(l.label)?.mm ?? "?" : "")).join(",") +
     "|" +
-    (chosen(flow.sizeOpt)?.choiceId || "");
+    state.lifts.map((_, i) => sizeFor(i)?.choiceId || "").join(",");
   if (sig === stripSignature) return;
   stripSignature = sig;
   box.hidden = false;
@@ -792,7 +846,8 @@ function productPage() {
 
         <h4 class="pdp-step" id="pdp-size-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
-        <p class="pdp-hint">One size for the order. Between sizes? Size up.</p>
+        <p class="pdp-hint">Used for every pair — any pair can be changed above.
+          Between sizes? Size up.</p>
       </div>
 
       <div class="pdp-checkout">
@@ -816,11 +871,26 @@ function chosen(opt) {
   return opt ? state.selection[opt.name] : null;
 }
 
+/* The size for one pair: its own override if it has one, otherwise the
+ * order-wide size from the Size step. Everything downstream — the summary
+ * strip, the cart lines, the variant lookup — goes through here, so there is
+ * one answer to "what size is pair 3" rather than each caller deciding. */
+function sizeFor(i) {
+  return state.sizes[i] || chosen(flow.sizeOpt) || null;
+}
+
+/* Every pair on the same size — the normal case, and the one the summary line
+ * can name a single size for. */
+function sizesUniform() {
+  const ids = state.lifts.map((_, i) => sizeFor(i)?.choiceId || null);
+  return ids.length > 0 && ids.every((id) => id && id === ids[0]);
+}
+
 function ready() {
   return Boolean(
-    chosen(flow.sizeOpt) &&
-      state.lifts.length === state.qty &&
-      state.lifts.every(Boolean)
+    state.lifts.length === state.qty &&
+      state.lifts.every(Boolean) &&
+      state.lifts.every((_, i) => sizeFor(i))
   );
 }
 
@@ -846,10 +916,18 @@ function chosenMm() {
 function setQty(n) {
   state.qty = PACKS.indexOf(n) > -1 ? n : PACKS[0];
   // Growing the order keeps every height already chosen and leaves the new
-  // pairs blank; shrinking it drops from the end.
+  // pairs blank; shrinking it drops from the end. Size overrides travel with
+  // their pair, so a pair that was deliberately put on a different size keeps
+  // it when the pack grows. New pairs start with no override, which means they
+  // follow the order-wide size — the stated default.
   const next = [];
-  for (let i = 0; i < state.qty; i++) next.push(state.lifts[i] || null);
+  const nextSizes = [];
+  for (let i = 0; i < state.qty; i++) {
+    next.push(state.lifts[i] || null);
+    nextSizes.push(state.sizes[i] || null);
+  }
   state.lifts = next;
+  state.sizes = nextSizes;
   // Show up to the first pair still without a height, so coming back and
   // changing the pack count doesn't hide a choice they already made.
   const blank = state.lifts.findIndex((l) => !l);
@@ -864,6 +942,7 @@ function setQty(n) {
   if (rows) {
     rows.innerHTML = heightRows();
     wireHeights(rows);
+    wirePairSizes(rows);
   }
   updateActions();
 }
@@ -979,6 +1058,67 @@ function wireHeights(root) {
   );
 }
 
+/* The per-pair size controls: the "Change size" toggle and the grid behind it.
+ *
+ * Separate from wireHeights() because the two are wired at the same moments
+ * but answer different questions, and a size change must NOT advance the flow
+ * the way a height change does — someone correcting pair 2's size has not
+ * finished a step and should be left where they are. */
+function wirePairSizes(root) {
+  root.querySelectorAll("[data-size-toggle]").forEach((btn) =>
+    btn.addEventListener("click", () => {
+      const i = Number(btn.dataset.sizeToggle);
+      const grid = root.querySelector(`#pair-size-grid-${i}`);
+      if (!grid) return;
+      const opening = grid.hidden;
+      grid.hidden = !opening;
+      btn.setAttribute("aria-expanded", opening ? "true" : "false");
+      /* Tick what this pair is ACTUALLY on as the grid opens. A pair with no
+       * override of its own has nothing checked in its grid, so without this
+       * the open radiogroup would show an empty set while the summary beside
+       * it names a size — and the first tap would read as "no change". */
+      if (opening) {
+        const cur = sizeFor(i);
+        grid.querySelectorAll("input[data-size-pair]").forEach((inp) => {
+          inp.checked = Boolean(cur && inp.value === cur.choiceId);
+        });
+      }
+    })
+  );
+
+  root.querySelectorAll("input[data-size-pair]").forEach((input) =>
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      const i = Number(input.dataset.sizePair);
+      state.sizes[i] = {
+        name: flow.sizeOpt.name,
+        optionId: input.dataset.optionId,
+        choiceId: input.value,
+        label: input.dataset.label,
+      };
+      /* state.total is deliberately NOT cleared. Every variant is the same
+       * price and Wix's quantity discount counts total units across variants,
+       * so changing one pair's size cannot change the total — and blanking it
+       * would flick the price up from a couponed figure to the mirrored one
+       * until the fresh quote landed. updateActions() re-quotes anyway. */
+      updateActions();
+    })
+  );
+}
+
+/* Show the per-pair size controls once there is a default to change, and keep
+ * each one's summary honest. */
+function renderPairSizes() {
+  const dflt = chosen(flow.sizeOpt);
+  document.querySelectorAll("[data-pair-size]").forEach((box) => {
+    const i = Number(box.dataset.pairSize);
+    box.hidden = !dflt || i >= state.qty;
+    const cur = sizeFor(i);
+    const label = box.querySelector(`[data-size-current="${i}"]`);
+    if (label) label.textContent = cur ? `Size ${sizeLabel(cur.label)}` : "";
+  });
+}
+
 function updateActions() {
   const buy = el("#buy");
   const mms = chosenMm();
@@ -1003,6 +1143,9 @@ function updateActions() {
 
   // Which pair is being asked for, so the row can say so and stand out.
   markActivePair();
+
+  // Reveal / refresh the optional per-pair size controls.
+  renderPairSizes();
 
   if (buy) {
     const can = ready();
@@ -1061,13 +1204,16 @@ function renderProduct(prod) {
   }
 
   // One slot per pair, all empty: the heights are asked for one pair at a
-  // time and the first row is the first thing to tap.
+  // time and the first row is the first thing to tap. No size overrides —
+  // every pair starts out following the order-wide size.
   state.lifts = Array.from({ length: state.qty }, () => null);
+  state.sizes = Array.from({ length: state.qty }, () => null);
   state.revealed = 0;
 
   mount.innerHTML = productPage();
 
   wireHeights(mount);
+  wirePairSizes(mount);
 
   mount.querySelectorAll("input[data-option]").forEach((input) =>
     input.addEventListener("change", () => {
@@ -1260,54 +1406,84 @@ function prepareCart() {
   return inCartQueue(fillCart);
 }
 
-/* The Wix variant id for the current selection, or null.
+/* The Wix variant ids in this order — one per distinct lift+size combination.
  *
  * This is what the Meta catalogue is keyed on. A catalogue feed and a pixel
  * only talk to each other if content_ids matches the item id, so sending the
  * product id — one value for all fifteen variants — would mean no retargeting
- * ever resolves to the lift and size the visitor actually chose. */
-function currentVariantId() {
+ * ever resolves to the lift and size the visitor actually chose.
+ *
+ * 🔴 This used to resolve `state.selection`, which stopped being a complete
+ * selection the moment heights moved per-pair: it held nothing but the size.
+ * matchVariant() then returned whichever variant carried that size FIRST — so
+ * the id reported to Meta was for a lift nobody had chosen, silently, on every
+ * checkout. Resolving per pair is the same lookup the cart does, so the ids
+ * sent are by construction the ids bought. */
+function cartVariantIds() {
   try {
-    const v = matchVariant(state.product, state.selection);
-    return v?._id || v?.id || null;
+    const ids = [];
+    state.lifts.forEach((lift, i) => {
+      const size = sizeFor(i);
+      if (!lift || !size) return;
+      const v = matchVariant(state.product, {
+        [lift.name]: lift,
+        [size.name]: size,
+      });
+      const id = v?._id || v?.id;
+      if (id && !ids.includes(id)) ids.push(id);
+    });
+    return ids;
   } catch {
-    return null;
+    return [];
   }
 }
 
 async function fillCart() {
   const prod = state.product;
-  const size = chosen(flow.sizeOpt);
 
-  /* One line item per DISTINCT height, quantity = how many pairs of it.
+  /* One line item per DISTINCT lift+SIZE combination, quantity = how many
+   * pairs of it.
+   *
+   * Grouping on the height alone was correct only while the whole order shared
+   * one size. With sizes per pair, two pairs at 13mm in different sizes are two
+   * different Wix variants, and collapsing them onto one line would ship two of
+   * whichever size happened to be grouped first. The key is both ids.
    *
    * Wix's quantity discount counts total units of the product across variants,
    * so a cart of one 0.5" and one 1.15" still prices as a two-pack. Verified
    * against the live store: 2 mixed = $60, 3 mixed = $80, 5 mixed = $115,
-   * exactly the same as the matching single-height packs. No catalogue change
-   * was needed to sell mixed boxes. */
-  const byLift = new Map();
-  for (const lift of state.lifts) {
+   * exactly the same as the matching single-height packs. That counts units,
+   * not variants, so splitting a pack across more lines — which mixed sizes
+   * does — does not change the pack price either. No catalogue change was
+   * needed to sell mixed boxes, and none is needed for mixed sizes. */
+  const byCombo = new Map();
+  state.lifts.forEach((lift, i) => {
     if (!lift) throw new Error("Pick a height for every pair.");
-    byLift.set(lift.choiceId, { lift, qty: (byLift.get(lift.choiceId)?.qty || 0) + 1 });
-  }
+    const size = sizeFor(i);
+    if (!size) throw new Error("Pick a size for every pair.");
+    const key = `${lift.choiceId}|${size.choiceId}`;
+    const hit = byCombo.get(key);
+    if (hit) hit.qty += 1;
+    else byCombo.set(key, { lift, size, qty: 1 });
+  });
 
   const lineItems = [];
-  for (const { lift, qty } of byLift.values()) {
+  for (const { lift, size, qty } of byCombo.values()) {
     let options;
     if (state.version === "v1") {
-      const map = { [lift.name]: lift.label };
-      if (size) map[size.name] = size.label;
-      options = { options: map };
+      options = { options: { [lift.name]: lift.label, [size.name]: size.label } };
     } else {
       // V3 takes the resolved variant. Same `_id` / `id` caveat as above.
-      const picked = size ? { [lift.name]: lift, [size.name]: size } : { [lift.name]: lift };
-      const variant = matchVariant(prod, picked);
+      const variant = matchVariant(prod, { [lift.name]: lift, [size.name]: size });
       const variantId = variant?._id || variant?.id;
-      if (!variantId) throw new Error("That combination isn't available.");
+      if (!variantId) {
+        throw new Error(
+          `No Wix variant for ${lift.label} in size ${sizeLabel(size.label)}.`
+        );
+      }
       if (variant.inventoryStatus && variant.inventoryStatus.inStock === false) {
         throw new Error(
-          "That option is out of stock in Wix — set its inventory in the Wix dashboard."
+          `${lift.label} in size ${sizeLabel(size.label)} is out of stock in Wix.`
         );
       }
       options = { variantId };
@@ -1362,10 +1538,13 @@ async function onBuy(e) {
    * the button and the handler can no longer disagree. */
   if (!ready()) {
     const blank = state.lifts.findIndex((l) => !l);
+    const sizeless = state.lifts.findIndex((_, i) => !sizeFor(i));
     msg.textContent =
       blank !== -1
         ? `Choose a height for pair ${blank + 1} first.`
-        : "Choose your size first.";
+        : sizeless !== -1
+          ? `Choose a size for pair ${sizeless + 1} first.`
+          : "Choose your size first.";
     return;
   }
   msg.textContent = "";
@@ -1409,11 +1588,11 @@ async function onBuy(e) {
      * Spread the variant id in only when there is one. Setting the key to
      * undefined would override the helper's product-id fallback and send no
      * content_ids at all, which is worse than sending the coarse one. */
-    const variantId = currentVariantId();
+    const variantIds = cartVariantIds();
     const order = {
       value: state.total ?? packTotal(state.qty),
       qty: state.qty,
-      ...(variantId ? { contentId: variantId } : {}),
+      ...(variantIds.length ? { contentId: variantIds } : {}),
     };
     track("addToCart", order);
     track("initiateCheckout", order);
@@ -1442,7 +1621,19 @@ async function onBuy(e) {
 
     // Full object to the console for anything the message doesn't capture.
     console.error("[blaxland] checkout failed:", err);
-    console.error("[blaxland] selection:", JSON.stringify(state.selection));
+    console.error("[blaxland] order-wide selection:", JSON.stringify(state.selection));
+    // Per-pair, because that is where a failing combination actually lives:
+    // the order-wide selection no longer describes what was in the cart.
+    console.error(
+      "[blaxland] pairs:",
+      JSON.stringify(
+        state.lifts.map((l, i) => ({
+          pair: i + 1,
+          lift: l?.label ?? null,
+          size: sizeFor(i)?.label ?? null,
+        }))
+      )
+    );
     console.error("[blaxland] catalog version:", state.version);
     if (err?.response) console.error("[blaxland] response:", err.response);
   }

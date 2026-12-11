@@ -80,19 +80,34 @@
   function metaParams(d) {
     var p = { currency: d.currency || "AUD", content_type: "product" };
     if (num(d.value) !== undefined) p.value = num(d.value);
-    if (d.contentId) p.content_ids = [String(d.contentId)];
+    // contentId may be a single id or several: a mixed order is more than one
+    // Wix variant, and content_ids has to list every one of them or the
+    // catalogue can only ever match part of the basket.
+    if (d.contentId) {
+      p.content_ids = [].concat(d.contentId).map(String);
+    }
     if (d.contentName) p.content_name = d.contentName;
     if (d.qty) p.num_items = d.qty;
     return p;
   }
   function gaParams(d) {
+    // One item line per variant in the order. Quantity is deliberately left
+    // off the lines when there is more than one: `qty` is the order's total
+    // pair count, and repeating it on every line would overstate the basket.
+    // GA4 is not loaded yet (ga4Id is blank) — when an ID lands, pass the
+    // per-variant quantities through rather than inferring them here.
+    var ids = d.contentId ? [].concat(d.contentId).map(String) : [];
+    var multi = ids.length > 1;
     var p = {
       currency: d.currency || "AUD",
-      items: [{
-        item_id: String(d.contentId || "insole"),
-        item_name: d.contentName || "BLAXLAND AIR insoles",
-        quantity: d.qty || 1,
-      }],
+      items: (ids.length ? ids : ["insole"]).map(function (id) {
+        var item = {
+          item_id: id,
+          item_name: d.contentName || "BLAXLAND AIR insoles",
+        };
+        if (!multi) item.quantity = d.qty || 1;
+        return item;
+      }),
     };
     if (num(d.value) !== undefined) p.value = num(d.value);
     return p;

@@ -2761,3 +2761,81 @@ html.no-anim .home-view {
 .opt-grid-lift .opt-sub {
   font-size: 0.62rem;
 }
+
+/* --- the optional per-pair size -------------------------------------------
+   The Size step sets the size for the whole order; this is the escape hatch
+   for the pair that needs a different one. Collapsed by default and absent
+   until a default size exists, because most orders are one size and five open
+   size grids would bury the heights they sit beneath. */
+
+.pair-size {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.1rem;
+}
+
+/* Same [hidden] escape as .pair-row — a display rule beats the browser's own
+   [hidden] { display: none }, and without this every pair's size control is
+   on screen from the first paint. */
+.pair-size[hidden] {
+  display: none;
+}
+
+.pair-size-toggle {
+  display: flex;
+  width: fit-content;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.74rem;
+  text-align: left;
+}
+
+.pair-size-current {
+  font-weight: 700;
+}
+
+/* --ink rather than the lime accent: this is small text, and lime measures
+   4.1:1 on --paper-2 where an active pair row puts it — short of AA's 4.5.
+   Same reasoning as .pair-row.is-active .pair-label. */
+.pair-size-action {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.pair-size-toggle:hover .pair-size-action {
+  text-decoration-thickness: 2px;
+}
+
+.pair-size-toggle:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pair-size-grid[hidden] {
+  display: none;
+}
+
+/* Tighter than the order-wide size grid: these sit inside a pair row, which is
+   already indented, and .opt-grid-size's 6rem minimum would wrap to one
+   column per line in that width. */
+.pair-size-grid {
+  grid-template-columns: repeat(auto-fit, minmax(4.2rem, 1fr));
+  gap: 0.35rem;
+}
+
+.pair-size-grid .opt-face {
+  min-height: 2.3rem;
+  padding: 0.3rem 0.25rem;
+}
+
+.pair-size-grid .opt-figure {
+  font-size: 0.8rem;
+}
