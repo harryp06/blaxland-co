@@ -6,15 +6,14 @@
     <title>Order confirmed · BLAXLAND AIR</title>
     <meta name="description" content="Thanks for your BLAXLAND AIR order." />
     <meta name="theme-color" content="#0b0b0b" />
+    <!-- Keep this page out of search results. It is only ever reached by
+         returning from checkout, and an indexed thank-you page is a classic
+         way to pollute conversion tracking. -->
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href="https://blaxland.co/thank-you/" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B0B0B'/><text x='16' y='24' font-family='Helvetica,Arial,sans-serif' font-size='21' font-weight='bold' fill='%23D8FF00' text-anchor='middle'>B</text></svg>" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <!-- Keep this page out of search results. It is only ever reached by
-         returning from checkout, and an indexed thank-you page is a classic
-         way to pollute conversion tracking. -->
-    <meta name="robots" content="noindex, nofollow" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,8 +21,11 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="../assets/css/site.css" />
+    <link rel="stylesheet" href="../assets/css/thank-you.css" />
     <!-- Meta Pixel (+ GA4 when set): assets/js/tracking.js -->
     <script src="../assets/js/tracking.js"></script>
+    <!-- Wix client ID and SDK versions, so the page can read back the order. -->
+    <script src="../assets/js/wix-config.js"></script>
   </head>
 
   <body>
@@ -31,7 +33,7 @@
       <div class="wrap nav-inner">
         <a class="wordmark" href="../index.html">BLAXLAND AIR</a>
         <ul class="nav-links">
-          <li><a href="../index.html#order">Order</a></li>
+          <li><a href="../index.html#lift">Order</a></li>
           <li><a href="../index.html#fit">Which lift</a></li>
           <li><a href="../faq.html">FAQ</a></li>
           <li><a href="../policies.html">Shipping &amp; returns</a></li>
@@ -40,56 +42,91 @@
     </header>
 
     <main>
-      <section class="hero wrap">
-        <p class="eyebrow">Order confirmed</p>
-        <h1>Thanks.<br /><em>You're all set.</em></h1>
-        <p class="lede" id="order-ref" hidden></p>
-        <p class="lede">
-          Your order is in. Wix has emailed your receipt — check your junk
-          folder if it hasn't arrived within a few minutes.
-        </p>
-      </section>
+      <!-- The confirmation. Sized to its content, not the screen, so the
+           order number and summary are on the first phone screen. -->
+      <section class="ty-top">
+        <div class="wrap ty-grid">
+          <div>
+            <p class="ty-status">
+              <span class="ty-tick" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3.2L13 4.8" /></svg>
+              </span>
+              Order confirmed
+            </p>
+            <h1>
+              Thanks<span id="ty-name"></span>.
+              <em>Your shoes,<br />with an upgrade.</em>
+            </h1>
+            <p class="ty-meta" id="ty-meta" hidden>
+              <strong id="ty-number"></strong>
+              <span id="ty-date"></span>
+            </p>
+            <p class="ty-note" id="ty-receipt">We’ll email your receipt.</p>
+          </div>
 
-      <section>
-        <div class="wrap">
-          <p class="eyebrow">What happens next</p>
-          <h2>From here.</h2>
-          <div class="grid grid-3" style="margin-top: 2rem">
-            <div class="card">
-              <span class="step-num">01</span>
-              <h3>We pack your order</h3>
-              <p>
-                Your insoles are prepared and sent by our manufacturing partner
-                in the heights and sizes you chose.
-              </p>
+          <div>
+            <!-- Filled by thank-you.js from the Wix order. Stays hidden if
+                 no order details reach the page. -->
+            <div class="ty-card" id="ty-card" hidden>
+              <div class="ty-card-head">
+                <h2>Your order</h2>
+                <span class="ty-pack" id="ty-pack"></span>
+              </div>
+              <ul class="ty-lines" id="ty-lines"></ul>
+              <dl class="ty-sums" id="ty-sums"></dl>
+              <p class="ty-card-foot">Prices in AUD. Your receipt email has the full record.</p>
             </div>
-            <div class="card">
-              <span class="step-num">02</span>
-              <h3>We email your tracking</h3>
+            <div class="ty-fallback" id="ty-fallback">
               <p>
-                As soon as the order ships, you'll get a tracking link at the
-                address you checked out with.
-              </p>
-            </div>
-            <div class="card">
-              <span class="step-num">03</span>
-              <h3>Put them in</h3>
-              <p>
-                Take out your old insoles, trim to match if they're a little
-                long, and you're done.
+                Your order number, what you ordered and what you paid are all on
+                your receipt email.
               </p>
             </div>
           </div>
+        </div>
+      </section>
 
-          <p class="fineprint" style="margin-top: 2rem">
+      <section class="ty-next">
+        <div class="wrap">
+          <h2>What happens next</h2>
+          <div class="grid grid-3">
+            <div class="card">
+              <span class="step-num">01</span>
+              <h3>We prepare your order</h3>
+              <p>We get your chosen lifts and sizes ready for packing.</p>
+            </div>
+            <div class="card">
+              <span class="step-num">02</span>
+              <h3>We pack your order</h3>
+              <p>Your insoles are packed and prepared for delivery.</p>
+            </div>
+            <div class="card">
+              <span class="step-num">03</span>
+              <h3>We email your tracking</h3>
+              <p>We’ll email your tracking link when your order ships.</p>
+            </div>
+          </div>
+
+          <!-- Delivery estimate: 9 to 15 days from the order date, worked out
+               by thank-you.js. -->
+          <div class="ty-eta">
+            <svg viewBox="0 0 32 32" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h16v13H3zM19 13h5.5l4.5 5v4h-10z" /><circle cx="8.5" cy="23.5" r="2.5" /><circle cx="23.5" cy="23.5" r="2.5" /></svg>
+            <p>
+              <span class="ty-eta-label">Estimated delivery</span>
+              <strong id="ty-eta-range">9 to 15 days after you order</strong>
+              <span id="ty-eta-basis">Counted from the day you ordered.</span>
+            </p>
+          </div>
+
+          <p class="fineprint ty-help">
             Something not right? Email
             <a href="mailto:support@blaxland.co">support@blaxland.co</a> with
-            your order number. If an item is faulty or not as described you are
-            entitled to a repair, replacement or refund under the Australian
-            Consumer Law.
+            your order number and we'll sort it. If an item is faulty or not as
+            described, you're entitled to a repair, replacement or refund under
+            the Australian Consumer Law.
           </p>
 
-          <div class="hero-actions" style="justify-content: flex-start">
+          <div class="ty-actions">
             <a class="btn btn-ghost" href="../index.html">Back to the store</a>
           </div>
         </div>
@@ -109,7 +146,7 @@
           <div>
             <h4>Shop</h4>
             <ul>
-              <li><a href="../index.html#order">Order</a></li>
+              <li><a href="../index.html#lift">Order</a></li>
               <li><a href="../index.html#fit">Which lift</a></li>
               <li><a href="../faq.html">FAQ</a></li>
             </ul>
@@ -118,12 +155,8 @@
             <h4>Help</h4>
             <ul>
               <li><a href="../policies.html">Shipping &amp; returns</a></li>
-              <li>
-                <a href="../policies.html#privacy">Privacy &amp; terms</a>
-              </li>
-              <li>
-                <a href="mailto:support@blaxland.co">support@blaxland.co</a>
-              </li>
+              <li><a href="../policies.html#privacy">Privacy &amp; terms</a></li>
+              <li><a href="mailto:support@blaxland.co">support@blaxland.co</a></li>
             </ul>
           </div>
         </div>
@@ -134,26 +167,7 @@
       </div>
     </footer>
 
-    <script>
-      // Show an order reference ONLY if Wix put one in the URL. Nothing is
-      // fabricated, and no order total is shown or recalculated here — the
-      // authoritative figures are on the Wix receipt.
-      (function () {
-        var p = new URLSearchParams(location.search);
-        var ref =
-          p.get("orderId") || p.get("orderNumber") || p.get("order_id") || "";
-        // Report the sale to Meta (and GA4). tracking.js only counts it if
-        // this browser started a checkout, and never twice for one order.
-        if (window.blxTrack) window.blxTrack.purchase(ref);
-        if (ref) {
-          var node = document.getElementById("order-ref");
-          node.textContent = "Order reference: " + ref;
-          node.hidden = false;
-        }
-        var yr = document.querySelector("[data-year]");
-        if (yr) yr.textContent = new Date().getFullYear();
-      })();
-    </script>
+    <script type="module" src="../assets/js/thank-you.js"></script>
     <!-- Omnisend: signup popup, form events and on-site tracking. Brand ID is
          public (it ships to every visitor's browser by design). -->
     <script type="text/javascript">

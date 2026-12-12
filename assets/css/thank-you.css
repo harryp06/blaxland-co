@@ -1,0 +1,292 @@
+/* Order confirmation page (thank-you/). Loads after site.css and only uses
+   its tokens. The confirmation sits on the cream paper band the home hero
+   uses, sized to its content so the order number and the summary are on
+   the first phone screen. Steps and footer stay on the
+   near-black page, same as the rest of the site. Lime rule applies: lime is
+   only ever a surface under --ink, or text on the dark ground. */
+
+.ty-top {
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 0;
+  padding-block: clamp(1.75rem, 6vw, 4.5rem) clamp(2rem, 6vw, 4.5rem);
+}
+
+.ty-grid {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .ty-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 3.5rem;
+  }
+}
+
+.ty-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin: 0 0 0.9rem;
+}
+
+/* Lime tick on an ink disc: the lime never touches the cream directly. */
+.ty-tick {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ink);
+  display: grid;
+  place-items: center;
+}
+
+.ty-tick svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  stroke: var(--lime);
+}
+
+.ty-top h1 {
+  font-size: clamp(2.6rem, 10vw, 4.25rem);
+  margin: 0 0 1rem;
+  text-wrap: balance;
+}
+
+.ty-top h1 em {
+  font-style: italic;
+  color: var(--lime-ink);
+  display: block;
+}
+
+.ty-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0 0 0.9rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.ty-meta strong {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.ty-note {
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  max-width: 30rem;
+  margin: 0;
+}
+
+.ty-note b {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Order summary: a receipt on the paper. */
+.ty-card {
+  background: #fff;
+  border: 1px solid var(--paper-2);
+  border-radius: 14px;
+  padding: 1.25rem 1.25rem 1.1rem;
+}
+
+.ty-card h2 {
+  font-size: clamp(1.6rem, 5vw, 2rem);
+  margin: 0;
+}
+
+.ty-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--paper-2);
+}
+
+.ty-pack {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.ty-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--paper-2);
+}
+
+.ty-lines li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.15rem 1rem;
+  padding: 0.6rem 0;
+}
+
+.ty-lines li + li {
+  border-top: 1px dashed var(--paper-2);
+}
+
+.ty-item {
+  font-weight: 500;
+}
+
+.ty-opts {
+  grid-column: 1;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.ty-amt {
+  grid-row: 1;
+  grid-column: 2;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ty-sums {
+  margin: 0;
+  padding-top: 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 1rem;
+  font-size: 0.92rem;
+}
+
+.ty-sums dt {
+  color: var(--ink-soft);
+}
+
+.ty-sums dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ty-sums .ty-total {
+  margin-top: 0.45rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.ty-sums dd.ty-total small {
+  font-weight: 500;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin-left: 0.25rem;
+}
+
+.ty-save {
+  color: var(--lime-ink);
+  font-weight: 600;
+}
+
+.ty-card-foot {
+  margin: 0.9rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+/* No order details reached the page: a short line takes the card's place. */
+.ty-fallback {
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 1.1rem 1.25rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.ty-fallback p {
+  margin: 0;
+}
+
+/* ---------- steps on the dark page ---------- */
+
+.ty-next h2 {
+  margin-bottom: 1.75rem;
+}
+
+/* Delivery estimate under the steps: a card on the dark page, lime only as
+   the van's line on the dark ground. */
+.ty-eta {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 1.1rem 1.5rem;
+}
+
+.ty-eta svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+  stroke: var(--lime);
+}
+
+.ty-eta p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.ty-eta-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ty-eta strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-weight: 400;
+  font-size: clamp(1.5rem, 5vw, 1.9rem);
+  line-height: 1.15;
+  color: var(--fg);
+  margin: 0.15rem 0 0.2rem;
+}
+
+.ty-help {
+  margin-top: 2rem;
+  max-width: 40rem;
+}
+
+.ty-help a {
+  color: var(--fg);
+}
+
+.ty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+[hidden] {
+  display: none !important;
+}

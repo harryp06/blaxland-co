@@ -1596,6 +1596,24 @@ async function onBuy(e) {
     };
     track("addToCart", order);
     track("initiateCheckout", order);
+    // Leave the thank-you page a note of what was bought, in case Wix doesn't
+    // return the order there. Same browser only, read once, ignored after 2 hours.
+    try {
+      localStorage.setItem(
+        "blaxland_last_checkout",
+        JSON.stringify({
+          at: Date.now(),
+          total: state.total ?? null,
+          pairs: state.lifts.map((l, i) => {
+            const lift = l ? liftFor(l.label) : null;
+            return {
+              lift: lift ? `${lift.name} ${lift.inch} (${lift.cm})` : l?.label || "",
+              size: sizeLabel(sizeFor(i)?.label) + " AU",
+            };
+          }),
+        })
+      );
+    } catch { /* private mode: the page falls back to the receipt line */ }
     // Pass the URL through untouched — its query string carries state Wix
     // needs to render the hosted page, and the docs are explicit that it must
     // not be stripped, reordered or rewritten.
