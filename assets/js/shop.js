@@ -55,6 +55,9 @@ function track(name, extra) {
       currency: CFG.currency || "AUD",
       contentId: state.product?.id || CFG.productId,
       contentName: state.product?.name || "BLAXLAND AIR",
+      // GA4 line items (variant + pair count). Empty until every pair is
+      // chosen, and tracking.js falls back to the coarse ids then.
+      gaItems: cartGaItems(),
       ...extra,
     });
   } catch (err) {
@@ -1433,6 +1436,38 @@ function cartVariantIds() {
       if (id && !ids.includes(id)) ids.push(id);
     });
     return ids;
+  } catch {
+    return [];
+  }
+}
+
+/* GA4 line items: one per distinct lift + size (the same grouping fillCart
+ * sends to Wix), with how many pairs of it, so GA4's ecommerce reports show
+ * what actually sold. Meta keeps using cartVariantIds(). Returns [] until every
+ * pair has a height and a size, or if any pair has no Wix variant. */
+function cartGaItems() {
+  try {
+    const byId = new Map();
+    for (let i = 0; i < state.lifts.length; i++) {
+      const lift = state.lifts[i];
+      const size = sizeFor(i);
+      if (!lift || !size) return [];
+      const v = matchVariant(state.product, {
+        [lift.name]: lift,
+        [size.name]: size,
+      });
+      const id = v?._id || v?.id;
+      if (!id) return [];
+      const hit = byId.get(id);
+      if (hit) hit.quantity += 1;
+      else
+        byId.set(id, {
+          item_id: String(id),
+          item_variant: `${lift.label} / ${sizeLabel(size.label)}`,
+          quantity: 1,
+        });
+    }
+    return [...byId.values()];
   } catch {
     return [];
   }
