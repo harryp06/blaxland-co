@@ -22,8 +22,13 @@
 (function () {
   var TRACKING = {
     metaPixelId: "966645636064583",
-    // GA4 Measurement ID, e.g. "G-ABC123XYZ9". Blank = GA4 not loaded.
-    ga4Id: "",
+    /* GA4 Measurement ID. Blank = GA4 not loaded.
+     *
+     * This is the BLAXLAND store property, created 2026-12-14. Do not swap in
+     * `G-R417635MYX` — that is the AI-receptionist property, full of an
+     * unrelated audience, and the same trap as the receptionist Meta pixel
+     * `1349971437098076`. */
+    ga4Id: "G-P91RNVXD0W",
   };
 
   var PENDING_KEY = "blaxland_pending_order";
@@ -57,7 +62,41 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag("js", new Date());
-    window.gtag("config", TRACKING.ga4Id);
+
+    /* Cross-domain. The store is on blaxland.co; Wix's checkout is on
+     * www.blaxland.co. Those are different hostnames, so when the visitor
+     * comes back to /thank-you/ GA4 sees a referrer of www.blaxland.co,
+     * counts it as a referral, and starts a NEW session — which overwrites
+     * whatever campaign brought them in. The purchase then reports as
+     * "referral / blaxland.co" instead of the ad that was paid for.
+     *
+     * The _ga cookie itself survives the trip (it is set on the registrable
+     * domain, which covers both hosts), so this is an attribution problem,
+     * not an identity one. Meta is unaffected — the pixel keys on the event,
+     * not the session.
+     *
+     * ⚠️ The linker is only HALF the fix, and the half that cannot be done
+     * from here. The other half is in the GA4 UI:
+     *   Admin > Data streams > [web stream] > Configure tag settings
+     *     - "Configure your domains": both blaxland.co and www.blaxland.co
+     *     - "List unwanted referrals": blaxland.co
+     * Without that, this config alone will not stop the self-referral. */
+    var gaConfig = {
+      linker: {
+        domains: ["blaxland.co", "www.blaxland.co"],
+        accept_incoming: true,
+      },
+    };
+
+    /* GA4's DebugView only shows hits flagged as debug. Flagged on the preview
+     * hosts only — debug hits are excluded from the normal reports, so
+     * flagging real traffic would quietly empty them. On the live domain use
+     * the Realtime report, or the Google Analytics Debugger extension. */
+    if (location.hostname.endsWith("github.io") || location.hostname === "localhost") {
+      gaConfig.debug_mode = true;
+    }
+
+    window.gtag("config", TRACKING.ga4Id, gaConfig);
   }
 
   /* ---------- helpers ---------- */
@@ -94,8 +133,9 @@
     // One item line per variant in the order. Quantity is deliberately left
     // off the lines when there is more than one: `qty` is the order's total
     // pair count, and repeating it on every line would overstate the basket.
-    // GA4 is not loaded yet (ga4Id is blank) — when an ID lands, pass the
-    // per-variant quantities through rather than inferring them here.
+    // The honest shape is the per-variant quantity the cart already knows —
+    // worth passing through from shop.js rather than inferring here, now that
+    // GA4 is live and these item lines actually land somewhere.
     var ids = d.contentId ? [].concat(d.contentId).map(String) : [];
     var multi = ids.length > 1;
     var p = {
