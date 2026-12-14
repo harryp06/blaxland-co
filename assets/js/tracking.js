@@ -11,9 +11,13 @@
  * GA4 items carry each variant and its pair count (shop.js cartGaItems):
  *   PageView          every page load                     page_view (automatic)
  *   ViewContent       product screen opens                view_item
- *   AddToCart         Checkout pressed, cart filled       add_to_cart
+ *   AddToCart         every pair has a height and size    add_to_cart
  *   InitiateCheckout  handing off to Wix checkout         begin_checkout
  *   Purchase          thank-you page after a Wix order    purchase
+ *
+ * AddToCart fires when the order is first COMPLETE, not on the Checkout press.
+ * Next to the press it had no time to dispatch before the redirect, and it was
+ * indistinguishable from InitiateCheckout because the two went out together.
  *
  * Purchase is only sent when this browser actually started a checkout (the
  * pending order saved at InitiateCheckout), and only once per order, so
@@ -172,6 +176,17 @@
     });
     return p;
   }
+  /* ⚠️ There is deliberately no completion callback here, and adding one will
+   * not help. GA4's event_callback was tried on 2026-12-14 to hold a redirect
+   * until a hit was away: it fires in ~9ms but only means "queued", and the
+   * batch it is queued into does not flush for another 3.5-6 seconds. It is
+   * also not guaranteed to fire at all — with gtag.js blocked, which any
+   * tracking blocker does, our own `gtag` shim still exists and silently
+   * queues into the dataLayer, so nothing ever calls back and a caller that
+   * waited on it would hang the buy button.
+   *
+   * Any event that needs to reach GA4 must therefore be fired where the page
+   * will still be alive seconds later, not next to a navigation. */
   function send(metaEvent, gaEvent, d, eventId) {
     d = d || {};
     if (meta && window.fbq) {
@@ -196,14 +211,17 @@
     addToCart: function (d) {
       send("AddToCart", "add_to_cart", d);
     },
+    /* Reaches Meta; does NOT reach GA4, because a navigation follows it and
+     * GA4's batch has not flushed by then. See the note on send(). */
     initiateCheckout: function (d) {
-      send("InitiateCheckout", "begin_checkout", d);
-      // Remember what they're buying so the thank-you page can report the
-      // sale with its value. Wix's return URL carries no order total.
+      // The pending order is written FIRST, before anything that could throw.
+      // It is what lets the thank-you page report the sale, and it has to
+      // survive the visitor abandoning the Wix page and coming back later.
       var pending = {};
       for (var k in d) pending[k] = d[k];
       pending.at = Date.now();
       writeJson(PENDING_KEY, pending);
+      send("InitiateCheckout", "begin_checkout", d);
     },
     // Call on the thank-you page. orderId comes from Wix's return URL, if any.
     purchase: function (orderId) {

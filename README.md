@@ -75,14 +75,33 @@ and never leaves the site.
 ## Tracking
 
 `assets/js/tracking.js` loads the Meta Pixel (ID `966645636064583`, carried
-over from the Base44 build) on every page and sends PageView, ViewContent
-(product screen opens), AddToCart + InitiateCheckout (Checkout pressed) and
-Purchase (thank-you page, only if this browser started a checkout, once per
-order). To add Google Analytics, paste the GA4 Measurement ID (`G-…`) into
-`ga4Id` in that file; the same events then go to GA4 too (page_view,
-view_item, add_to_cart, begin_checkout, purchase). GA4 item lines come from
-`cartGaItems()` in shop.js: one per variant, with its pair count and the
-order's average price per pair.
+over from the Base44 build) on every page, and Google Analytics 4
+(`G-P91RNVXD0W`, live since 2026-12-14). Events:
+
+| Fired when | Meta | GA4 |
+|---|---|---|
+| every page load | PageView | page_view |
+| product screen opens | ViewContent | view_item |
+| every pair has a height and a size | AddToCart | add_to_cart |
+| Checkout pressed | InitiateCheckout | begin_checkout ⚠️ |
+| thank-you page, once per order | Purchase | purchase |
+
+GA4 item lines come from `cartGaItems()` in shop.js: one per variant, with its
+pair count and the order's average price per pair.
+
+⚠️ **begin_checkout does not reach GA4, and cannot from this page.** Measured
+2026-12-14 with network-layer interception, so an unload beacon could not be
+missed: GA4 batches events and flushes on its own schedule, between 3.5 and 6
+seconds. Anything fired within that window of navigating to Wix is lost.
+`event_callback` fires in ~9ms but only means "queued"; `transport_type:
+'beacon'` made no difference; navigating after 1.2s, 2s and 3.5s all sent
+nothing, 6s sent it. No delay short enough to sit in front of a buy button
+closes that gap. AddToCart was moved off the button press for exactly this
+reason and now arrives reliably. **Do not "fix" the remaining gap by firing
+begin_checkout when the order is merely complete** — that reports a checkout
+start for everyone who finished choosing and never pressed the button, and a
+wrong number is worse than a missing one here. Meta has the full funnel, so ad
+optimisation is unaffected.
 
 GA4 property settings this site relies on (Admin > Data streams > the web
 stream):
@@ -90,14 +109,25 @@ stream):
   on browser history events". The product screen changes the address bar
   (#lift, #size…), which would otherwise count as extra page views (the Meta
   Pixel has `disablePushState` for the same reason).
-- Configure tag settings > List unwanted referrals: add the Wix checkout and
-  payment domains (`wix.com`, `wixsite.com`, `stripe.com`, `paypal.com`), so
-  coming back to /thank-you/ from checkout doesn't start a new session and
-  steal the sale's credit from the ad that brought the buyer in.
+- Configure tag settings > Configure your domains: `blaxland.co` (Contains),
+  which covers both the apex and `www`. DONE 2026-12-14 — confirmed present in
+  the tag Google serves (`__ogt_cross_domain`).
+- Configure tag settings > List unwanted referrals: `blaxland.co`. DONE
+  2026-12-14 — confirmed as `__ogt_referral_exclusion`. Without it, returning
+  to /thank-you/ from `www.blaxland.co` reads as a referral from our own site,
+  starts a new session, and steals the sale's credit from the ad that brought
+  the buyer in. Worth adding the payment domains (`stripe.com`, `paypal.com`)
+  if they ever appear as referrers.
 - Mark `purchase` as a key event (it usually is by default).
 
-Don't also add GA4 inside Wix (Marketing Integrations): the purchase is
-already sent from /thank-you/, so a Wix tag could count it twice.
+**Adding GA4 inside Wix (Marketing Integrations) is a real trade-off, not a
+plain no.** It is the only way to get checkout-page events such as
+begin_checkout, because that page is Wix's and our tag does not run on it. But
+`purchase` is already sent from /thank-you/, so a Wix tag can count the same
+sale twice and inflate revenue — the worse failure of the two. If it is ever
+added, the first job is to establish which side owns `purchase` and silence the
+other; our side de-dupes on `transaction_id`, Wix's cannot be relied on to use
+the same one. Left off for now.
 
 ## Local preview
 

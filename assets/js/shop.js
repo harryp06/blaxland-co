@@ -1191,6 +1191,40 @@ async function quoteOrder() {
     // A missing price is correct behaviour. Wix decides what is charged and
     // shows it at checkout; guessing here would be inventing a number.
   }
+  // Both paths: a failed quote must not cost us the event, it just means the
+  // value falls back to the mirrored pack total.
+  trackAddToCart();
+}
+
+/* AddToCart, fired when the order first becomes complete.
+ *
+ * It used to sit beside the checkout redirect. Verified against the live site
+ * on 2026-12-14: from there the event reached Meta and NEVER reached Google —
+ * gtag.js dispatches from the dataLayer asynchronously and the navigation
+ * destroyed the page first. Called the tracker directly with dwell time and
+ * the same event arrived fine, which is what pinned it on the redirect rather
+ * than on the payload.
+ *
+ * Fired from quoteOrder() so the value is Wix's real total rather than the
+ * mirrored one, and so there is a round trip's worth of dwell time before
+ * anything can navigate. It is also now genuinely distinct from
+ * InitiateCheckout, which fires on the press — the two used to go out in the
+ * same breath, so the funnel carried no signal between them.
+ *
+ * Once per page load, the same rule viewContent uses. Re-firing on every
+ * change would inflate the count for anyone who adjusts their order. The cost
+ * is that someone who completes a one-pair order and then switches to five is
+ * counted at the first basket they formed. */
+let addedToCart = false;
+function trackAddToCart() {
+  if (addedToCart || !ready()) return;
+  addedToCart = true;
+  const variantIds = cartVariantIds();
+  track("addToCart", {
+    value: state.total ?? packTotal(state.qty),
+    qty: state.qty,
+    ...(variantIds.length ? { contentId: variantIds } : {}),
+  });
 }
 
 function renderProduct(prod) {
@@ -1588,6 +1622,47 @@ async function onBuy(e) {
   const original = btn.textContent;
   btn.textContent = "Working…";
 
+  /* InitiateCheckout fires HERE — on the press, before Wix is called — rather
+   * than down beside the redirect, which buys Meta's beacon the widest margin
+   * and is the correct reading of the event: the visitor did begin checkout,
+   * even on the rare occasions the Wix call then fails.
+   *
+   * ⚠️ GA4 does NOT receive this event, and cannot be made to from this page.
+   * Measured 2026-12-14 against the live store, intercepting at the network
+   * layer so an unload beacon could not be missed:
+   *   - fired beside `window.location = url` → never left the browser
+   *   - event_callback fires in ~9ms, but only means "queued", not "sent"
+   *   - transport_type: 'beacon' → no change
+   *   - navigate after 1.2s / 2s / 3.5s → nothing sent; after 6s → sent
+   * GA4 batches events and flushes on its own schedule, somewhere between
+   * 3.5 and 6 seconds. No delay short enough to put in front of a buy button
+   * closes that gap, so none is attempted.
+   *
+   * Do NOT "fix" this by firing the event when the order is merely complete.
+   * That would report a checkout start for everyone who finished choosing and
+   * never pressed the button, which overstates the step — and a wrong number
+   * is worse here than a missing one. The only place the event could honestly
+   * come from is Wix's own GA4 tag on the checkout page it owns, which brings
+   * a double-counted `purchase` with it; the trade-off is written up in README
+   * and is deliberately not taken. Meta has the full funnel either way, so ad
+   * optimisation is unaffected. */
+  const variantIds = cartVariantIds();
+  const order = {
+    /* Wix's own total when it has priced the order, else the mirrored total.
+     *
+     * packTotal, not packPrice: on the fallback path a single pair used to be
+     * reported to the ad platform as A$40 when the customer is charged
+     * A$49.95, so conversions were valued below what they earned.
+     *
+     * Spread the variant ids in only when there are some. Setting the key to
+     * undefined would override the helper's product-id fallback and send no
+     * content_ids at all, which is worse than sending the coarse one. */
+    value: state.total ?? packTotal(state.qty),
+    qty: state.qty,
+    ...(variantIds.length ? { contentId: variantIds } : {}),
+  };
+  track("initiateCheckout", order);
+
   try {
     // Pre-fill the email they gave the popup, so checkout opens one field
     // shorter. Only ever the address typed on this browser.
@@ -1614,23 +1689,11 @@ async function onBuy(e) {
     const url = redirect?.redirectSession?.fullUrl;
     if (!url) throw new Error("Wix did not return a checkout URL.");
 
-    /* Wix's own total when it has priced the order, else the mirrored total.
-     *
-     * packTotal, not packPrice: on the fallback path a single pair used to be
-     * reported to the ad platform as A$40 when the customer is charged
-     * A$49.95, so conversions were valued below what they earned.
-     *
-     * Spread the variant id in only when there is one. Setting the key to
-     * undefined would override the helper's product-id fallback and send no
-     * content_ids at all, which is worse than sending the coarse one. */
-    const variantIds = cartVariantIds();
-    const order = {
-      value: state.total ?? packTotal(state.qty),
-      qty: state.qty,
-      ...(variantIds.length ? { contentId: variantIds } : {}),
-    };
-    track("addToCart", order);
-    track("initiateCheckout", order);
+    /* Both ad events have already fired: AddToCart from quoteOrder() when the
+     * order was completed, InitiateCheckout at the top of this function.
+     * Nothing is delayed here — see the note above on why no delay short
+     * enough to be acceptable would help. */
+
     // Pass the URL through untouched — its query string carries state Wix
     // needs to render the hosted page, and the docs are explicit that it must
     // not be stripped, reordered or rewritten.
