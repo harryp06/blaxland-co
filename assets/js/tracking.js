@@ -7,7 +7,8 @@
  * Each tag only loads when its ID is non-blank. Every event helper is a no-op
  * when its tag isn't loaded, so shop.js can call them unconditionally.
  *
- * Events sent (Meta standard events, GA4 recommended ecommerce events):
+ * Events sent (Meta standard events, GA4 recommended ecommerce events).
+ * GA4 items carry each variant and its pair count (shop.js cartGaItems):
  *   PageView          every page load                     page_view (automatic)
  *   ViewContent       product screen opens                view_item
  *   AddToCart         Checkout pressed, cart filled       add_to_cart
@@ -130,26 +131,45 @@
     return p;
   }
   function gaParams(d) {
-    // One item line per variant in the order. Quantity is deliberately left
-    // off the lines when there is more than one: `qty` is the order's total
-    // pair count, and repeating it on every line would overstate the basket.
-    // The honest shape is the per-variant quantity the cart already knows —
-    // worth passing through from shop.js rather than inferring here, now that
-    // GA4 is live and these item lines actually land somewhere.
+    var p = { currency: d.currency || "AUD" };
+    var value = num(d.value);
+    if (value !== undefined) p.value = value;
+
+    // Preferred: shop.js's per-variant lines with real pair counts. Each line
+    // gets the order's average price per pair, so GA4's item revenue adds up
+    // to the order value (pack pricing has no per-variant price of its own).
+    var lines = [].concat(d.gaItems || []).filter(function (l) {
+      return l && l.item_id && l.quantity > 0;
+    });
+    if (lines.length) {
+      var pairs = lines.reduce(function (n, l) { return n + l.quantity; }, 0);
+      var each = value !== undefined ? Math.round((value / pairs) * 100) / 100 : undefined;
+      p.items = lines.map(function (l) {
+        var item = {
+          item_id: String(l.item_id),
+          item_name: d.contentName || "BLAXLAND AIR insoles",
+          quantity: l.quantity,
+        };
+        if (l.item_variant) item.item_variant = l.item_variant;
+        if (each !== undefined) item.price = each;
+        return item;
+      });
+      return p;
+    }
+
+    // Fallback (product screen, or pairs not all chosen yet): one line per
+    // known id. Quantity only when there is a single line, because `qty` is
+    // the order's total pair count and repeating it would overstate the basket.
     var ids = d.contentId ? [].concat(d.contentId).map(String) : [];
     var multi = ids.length > 1;
-    var p = {
-      currency: d.currency || "AUD",
-      items: (ids.length ? ids : ["insole"]).map(function (id) {
-        var item = {
-          item_id: id,
-          item_name: d.contentName || "BLAXLAND AIR insoles",
-        };
-        if (!multi) item.quantity = d.qty || 1;
-        return item;
-      }),
-    };
-    if (num(d.value) !== undefined) p.value = num(d.value);
+    p.items = (ids.length ? ids : ["insole"]).map(function (id) {
+      var item = {
+        item_id: id,
+        item_name: d.contentName || "BLAXLAND AIR insoles",
+      };
+      if (!multi) item.quantity = d.qty || 1;
+      return item;
+    });
     return p;
   }
   function send(metaEvent, gaEvent, d, eventId) {

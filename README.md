@@ -79,7 +79,25 @@ over from the Base44 build) on every page and sends PageView, ViewContent
 (product screen opens), AddToCart + InitiateCheckout (Checkout pressed) and
 Purchase (thank-you page, only if this browser started a checkout, once per
 order). To add Google Analytics, paste the GA4 Measurement ID (`G-…`) into
-`ga4Id` in that file; the same events then go to GA4 too.
+`ga4Id` in that file; the same events then go to GA4 too (page_view,
+view_item, add_to_cart, begin_checkout, purchase). GA4 item lines come from
+`cartGaItems()` in shop.js: one per variant, with its pair count and the
+order's average price per pair.
+
+GA4 property settings this site relies on (Admin > Data streams > the web
+stream):
+- Enhanced measurement > Page views > Advanced: turn OFF "Page changes based
+  on browser history events". The product screen changes the address bar
+  (#lift, #size…), which would otherwise count as extra page views (the Meta
+  Pixel has `disablePushState` for the same reason).
+- Configure tag settings > List unwanted referrals: add the Wix checkout and
+  payment domains (`wix.com`, `wixsite.com`, `stripe.com`, `paypal.com`), so
+  coming back to /thank-you/ from checkout doesn't start a new session and
+  steal the sale's credit from the ad that brought the buyer in.
+- Mark `purchase` as a key event (it usually is by default).
+
+Don't also add GA4 inside Wix (Marketing Integrations): the purchase is
+already sent from /thank-you/, so a Wix tag could count it twice.
 
 ## Local preview
 
