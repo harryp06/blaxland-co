@@ -110,11 +110,11 @@ stream):
   (#lift, #size…), which would otherwise count as extra page views (the Meta
   Pixel has `disablePushState` for the same reason).
 - Configure tag settings > Configure your domains: `blaxland.co` (Contains),
-  which covers both the apex and `www`. DONE 2026-12-14 — confirmed present in
+  which covers the apex, `www` and `checkout`. DONE 2026-12-14 — confirmed present in
   the tag Google serves (`__ogt_cross_domain`).
 - Configure tag settings > List unwanted referrals: `blaxland.co`. DONE
   2026-12-14 — confirmed as `__ogt_referral_exclusion`. Without it, returning
-  to /thank-you/ from `www.blaxland.co` reads as a referral from our own site,
+  to /thank-you/ from `checkout.blaxland.co` reads as a referral from our own site,
   starts a new session, and steals the sale's credit from the ad that brought
   the buyer in. Worth adding the payment domains (`stripe.com`, `paypal.com`)
   if they ever appear as referrers.

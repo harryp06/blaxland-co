@@ -69,8 +69,8 @@
     window.gtag("js", new Date());
 
     /* Cross-domain. The store is on blaxland.co; Wix's checkout is on
-     * www.blaxland.co. Those are different hostnames, so when the visitor
-     * comes back to /thank-you/ GA4 sees a referrer of www.blaxland.co,
+     * checkout.blaxland.co. Those are different hostnames, so when the visitor
+     * comes back to /thank-you/ GA4 sees a referrer of checkout.blaxland.co,
      * counts it as a referral, and starts a NEW session — which overwrites
      * whatever campaign brought them in. The purchase then reports as
      * "referral / blaxland.co" instead of the ad that was paid for.
@@ -83,12 +83,12 @@
      * ⚠️ The linker is only HALF the fix, and the half that cannot be done
      * from here. The other half is in the GA4 UI:
      *   Admin > Data streams > [web stream] > Configure tag settings
-     *     - "Configure your domains": both blaxland.co and www.blaxland.co
+     *     - "Configure your domains": blaxland.co (Contains), which covers checkout.blaxland.co
      *     - "List unwanted referrals": blaxland.co
      * Without that, this config alone will not stop the self-referral. */
     var gaConfig = {
       linker: {
-        domains: ["blaxland.co", "www.blaxland.co"],
+        domains: ["blaxland.co", "checkout.blaxland.co"],
         accept_incoming: true,
       },
     };
