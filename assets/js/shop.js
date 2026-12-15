@@ -1507,6 +1507,29 @@ function cartGaItems() {
   }
 }
 
+/* Stable reorder of cart combos so the most-ordered lift leads. A tie goes to
+ * Air if Air is among the tied lifts, otherwise to whichever tied lift was
+ * picked first. Counts pairs, not lines. Never throws: on anything odd it
+ * returns the combos as they came, because the order only matters to the
+ * email's photo and must never get in the way of checkout. */
+function leadLiftFirst(combos) {
+  try {
+    const count = new Map();
+    for (const { lift, qty } of combos) {
+      count.set(lift.choiceId, (count.get(lift.choiceId) || 0) + qty);
+    }
+    const top = Math.max(...count.values());
+    const tied = combos.map((c) => c.lift).filter((l) => count.get(l.choiceId) === top);
+    const lead = tied.find((l) => liftFor(l.label) === LIFTS.air) || tied[0];
+    if (!lead) return combos;
+    const first = combos.filter((c) => c.lift.choiceId === lead.choiceId);
+    const rest = combos.filter((c) => c.lift.choiceId !== lead.choiceId);
+    return [...first, ...rest];
+  } catch {
+    return combos;
+  }
+}
+
 async function fillCart() {
   const prod = state.product;
 
@@ -1536,8 +1559,19 @@ async function fillCart() {
     else byCombo.set(key, { lift, size, qty: 1 });
   });
 
+  /* Lines for the lift this order has most of go first, Air on a tie.
+   *
+   * The Wix order confirmation email picks its one product photo from the
+   * lift on the order's first line (Wix email conditions can't count), and
+   * Wix keeps the cart's line order through checkout into the order. So the
+   * line order here is what makes the email show the lift they bought most.
+   * Verified 2026-12-15: a cart added as 29, 13, 20 reached checkout as
+   * 29, 13, 20. Line order changes nothing else: price, discount and
+   * shipping are counted across the whole cart. */
+  const combos = leadLiftFirst([...byCombo.values()]);
+
   const lineItems = [];
-  for (const { lift, size, qty } of byCombo.values()) {
+  for (const { lift, size, qty } of combos) {
     let options;
     if (state.version === "v1") {
       options = { options: { [lift.name]: lift.label, [size.name]: size.label } };
