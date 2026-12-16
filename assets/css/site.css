@@ -2413,6 +2413,7 @@ html.no-anim .home-view {
 .opt-grid-pairs .opt-face {
   position: relative;
   overflow: visible;
+  padding-inline: 0.2rem;
 }
 
 .opt-grid-pairs {
@@ -2488,7 +2489,7 @@ html.no-anim .home-view {
 .opt-each {
   margin-top: 0.15rem;
   color: var(--ink);
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   font-weight: 600;
   line-height: 1.2;
 }

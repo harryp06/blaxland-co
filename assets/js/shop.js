@@ -105,6 +105,16 @@ function captureWelcomeFromUrl() {
   if (!WELCOME?.coupon) return;
   const params = new URLSearchParams(window.location.search);
   const code = params.get("code");
+  // ?code=off forgets the welcome code on this browser, so the page can be
+  // checked at standard prices after testing the discount.
+  if (code && code.toLowerCase() === "off") {
+    try {
+      localStorage.removeItem(WELCOME_KEY);
+    } catch {
+      /* nothing stored */
+    }
+    return;
+  }
   if (code && code.toUpperCase() === WELCOME.coupon.toUpperCase()) {
     saveWelcome({ code: true });
   }
