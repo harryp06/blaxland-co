@@ -40,7 +40,7 @@ const state = {
   qty: 2,
   total: null,
   // What the welcome coupon took off, as Wix reported it with the total.
-  couponOff: null,
+  couponOn: false,
   /* How many pair rows are on screen. The heights are asked for one pair at a
    * time: choosing pair 1 reveals pair 2 and slides it up under the thumb that
    * just tapped. Three pairs shown at once read as three decisions to make
@@ -524,63 +524,74 @@ function packTotal(n) {
   return p + ship;
 }
 
-/* The Checkout button's label. With the welcome coupon on and priced by Wix,
- * the price before the coupon is struck through beside what they pay, e.g.
- * "Checkout · $60.00 $51.00" with $60.00 struck. Both figures come from Wix's
- * own quote (its total plus the coupon amount it applied). The button floats,
- * so the discount stays in view wherever they are on the page (Harry,
- * 16 Dec 2026). Returns HTML; figures go through aud(), which only formats
- * numbers. */
-function buyLabel(totalText) {
-  const off = state.total != null ? state.couponOff : null;
-  if (off) {
-    const was = aud(state.total + off);
-    const now = aud(state.total);
+/* What the order costs, for the price line, the Checkout button and the
+ * welcome line. One place, so the three can never disagree.
+ *
+ * `was` is the full pack price (A$49.95 for one pair with its shipping, then
+ * A$60, A$80, A$115), struck through when the welcome coupon is on. `now` is
+ * what they pay. The saving is was minus now.
+ *
+ * Before Wix has priced the cart, the figures are worked out here at once from
+ * the pack price and the coupon's percent, so tapping a pack changes the price
+ * and the button instantly (Harry, 16 Dec 2026). When Wix's quote lands, its
+ * total replaces the estimate, so what shows is what Wix will charge.
+ *
+ * The struck figure is NOT built from the coupon amount in Wix's quote. With
+ * different heights in one order the cart has one line per height, and Wix
+ * reports the coupon once per line, so reading one entry gave the saving on a
+ * single line (e.g. A$4.50 on two pairs instead of A$9.00) and a struck price
+ * of A$55.50 instead of A$60. Fixed 16 Dec 2026. */
+function priceView() {
+  const full = packTotal(state.qty);
+  const ship = state.qty === 1 ? BUNDLES?.single?.shipping ?? 0 : 0;
+  if (state.total != null) {
+    const now = state.total;
+    const struck = state.couponOn && full != null && full - now > 0.004;
+    return { now, was: struck ? full : null, ship };
+  }
+  if (full == null) return null;
+  const pct = Number(WELCOME?.percent) || 0;
+  if (welcomeActive() && pct > 0) {
+    const p = packPrice(state.qty);
+    const disc = Math.round(p * pct) / 100; // to the cent
+    return { now: Math.round((full - disc) * 100) / 100, was: full, ship };
+  }
+  return { now: full, was: null, ship };
+}
+
+/* The Checkout button's label. With the welcome coupon on, the full pack price
+ * is struck through beside what they pay, e.g. "Checkout · $60.00 $51.00" with
+ * $60.00 struck. The button floats, so the discount stays in view wherever
+ * they are on the page (Harry, 16 Dec 2026). Returns HTML; figures go through
+ * aud(), which only formats numbers. */
+function buyLabel() {
+  const v = priceView();
+  const now = v ? aud(v.now) : null;
+  if (v?.was != null) {
+    const was = aud(v.was);
     if (was && now) {
       return `<span class="btn-label">Checkout &middot; <s class="btn-was"><span class="sr-only">was </span>${was}</s> <span class="sr-only">now </span>${now}</span>`;
     }
   }
-  return totalText ? `Checkout &middot; ${totalText}` : "Checkout";
+  return now ? `Checkout &middot; ${now}` : "Checkout";
 }
 
-/* The price line under the pair pills. Present from the first paint, because
- * the pack count is the only thing that moves the price: every height and
- * every size costs the same, so there is nothing to wait for. */
+/* The price line under the pair pills: what they pay. One pair reads
+ * "$40.00 + $9.95 shipping", the same split checkout shows (Harry, 16 Dec
+ * 2026), so the shipping is taken back out of the total. The full price is
+ * struck through on the Checkout button, not here. Returns HTML; every figure
+ * goes through aud(), which only formats numbers. */
 function priceLine() {
-  const live = state.total != null;
-  // The welcome coupon is on and Wix has priced it: show what they pay. The
-  // price before the coupon is struck through on the Checkout button instead,
-  // because that button floats and is always on screen (Harry, 16 Dec 2026).
-  // Returns HTML; every figure goes through aud(), which only formats numbers.
-  const off = live ? state.couponOff : null;
-  if (off) {
-    if (state.qty === 1) {
-      const shipFee = BUNDLES?.single?.shipping ?? 0;
-      const now = state.total - shipFee;
-      const n = aud(now);
-      if (!n) return "";
-      return `${n} + ${aud(shipFee)} shipping`;
-    }
-    const n = aud(state.total);
-    if (!n) return "";
-    return `${n} &middot; free shipping`;
-  }
-  // Before Wix has priced it, a welcome coupon means the real total is lower
-  // than this. Say so rather than show a figure that quietly drops later.
-  const pending = !live && welcomeActive() ? " · before your welcome discount" : "";
-  // One pair reads "$40.00 + $9.95 shipping", the same split checkout shows
-  // (Harry, 16 Dec 2026). Wix's live total includes the A$9.95, so take it
-  // back out to show the insole price on its own.
+  const v = priceView();
+  if (!v) return "";
   if (state.qty === 1) {
-    const shipFee = BUNDLES?.single?.shipping ?? 0;
-    const base = live ? state.total - shipFee : packPrice(1);
-    const b = aud(base);
+    const b = aud(v.now - v.ship);
     if (!b) return "";
-    return `${b} + ${aud(shipFee)} shipping${pending}`;
+    return `${b} + ${aud(v.ship)} shipping`;
   }
-  const t = live ? aud(state.total) : aud(packTotal(state.qty));
+  const t = aud(v.now);
   if (!t) return "";
-  return `${t} · free shipping${pending}`;
+  return `${t} &middot; free shipping`;
 }
 
 /* Under the price line on one pair: what a second pair costs, delivered.
@@ -626,12 +637,13 @@ function perPair(n) {
   }
 }
 
-/* Under the price when Wix has applied the welcome coupon: says so, with the
- * saving Wix reported. Empty otherwise. */
+/* Under the price while the welcome coupon is on: says so, with the saving
+ * (full pack price minus what they pay). Empty otherwise. */
 function couponLine() {
-  if (state.total == null || !state.couponOff) return "";
+  const v = priceView();
+  if (v?.was == null) return "";
   const pct = WELCOME?.percent ? `${WELCOME.percent}% ` : "";
-  const save = aud(state.couponOff);
+  const save = aud(Math.round((v.was - v.now) * 100) / 100);
   return save ? `Welcome ${pct}off applied. You save ${save}.` : "";
 }
 
@@ -1061,7 +1073,7 @@ function setQty(n) {
    * price line and the button after switching from three pairs down to one,
    * until a fresh quote happened to land. The mirrored total covers the gap. */
   state.total = null;
-  state.couponOff = null;
+  state.couponOn = false;
   const rows = el("#pdp-heights");
   if (rows) {
     rows.innerHTML = heightRows();
@@ -1280,8 +1292,7 @@ function updateActions() {
     buy.setAttribute("aria-disabled", can ? "false" : "true");
     // Lights up the moment the last choice is made — see .btn.is-ready.
     buy.classList.toggle("is-ready", can);
-    const total = state.total != null ? aud(state.total) : aud(packTotal(state.qty));
-    buy.innerHTML = buyLabel(total);
+    buy.innerHTML = buyLabel();
   }
 
   if (ready()) quoteOrder();
@@ -1309,18 +1320,16 @@ async function quoteOrder() {
     if (seq !== quoteSeq) return; // a newer choice is already being priced
     const p = t.priceSummary || {};
     state.total = Number(p.total?.amount) || null;
-    // The coupon's own line in Wix's quote, so automatic pack discounts are
-    // never mistaken for it.
-    const coupon = (t.appliedDiscounts || []).find((d) => d?.coupon);
-    const off = Number(coupon?.coupon?.amount?.amount) || 0;
-    state.couponOff = off > 0 ? off : null;
+    // Whether Wix applied a coupon at all, so automatic pack discounts are
+    // never mistaken for it. Its amount is not used: see priceView().
+    state.couponOn = (t.appliedDiscounts || []).some((d) => d?.coupon);
     const priceNode = el("#pdp-price");
     if (priceNode) priceNode.innerHTML = priceLine();
     const couponNode = el("#pdp-coupon");
     if (couponNode) couponNode.textContent = couponLine();
     const saveNode = el("#pdp-save");
     if (saveNode) saveNode.textContent = saveLine();
-    if (buy && ready()) buy.innerHTML = buyLabel(aud(state.total));
+    if (buy && ready()) buy.innerHTML = buyLabel();
   } catch (err) {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
