@@ -2517,7 +2517,8 @@ html.no-anim .home-view {
 
 /* The second-pair line under the one-pair price. Quiet, so the price stays
    the thing you read first. */
-.pdp-price:has(+ .pdp-save:not(:empty)) {
+.pdp-price:has(+ .pdp-save:not(:empty)),
+.pdp-price:has(+ .pdp-coupon:empty + .pdp-save:not(:empty)) {
   margin-bottom: 0.25rem;
 }
 
@@ -2532,6 +2533,28 @@ html.no-anim .home-view {
   color: var(--ink);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+.pdp-was {
+  color: var(--ink-soft);
+  font-weight: 500;
+  text-decoration-thickness: 1.5px;
+  margin-right: 0.2rem;
+}
+
+.pdp-price:has(+ .pdp-coupon:not(:empty)) {
+  margin-bottom: 0.25rem;
+}
+
+.pdp-coupon {
+  margin: 0 0 1.2rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pdp-coupon:empty {
+  display: none;
 }
 
 .pdp-save:empty {

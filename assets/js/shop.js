@@ -39,6 +39,8 @@ const state = {
   sizes: [],
   qty: 2,
   total: null,
+  // What the welcome coupon took off, as Wix reported it with the total.
+  couponOff: null,
   /* How many pair rows are on screen. The heights are asked for one pair at a
    * time: choosing pair 1 reveals pair 2 and slides it up under the thumb that
    * just tapped. Three pairs shown at once read as three decisions to make
@@ -517,6 +519,26 @@ function packTotal(n) {
  * every size costs the same, so there is nothing to wait for. */
 function priceLine() {
   const live = state.total != null;
+  // The welcome coupon is on and Wix has priced it: show the price before the
+  // coupon struck through, then what they pay. Both figures come from Wix's
+  // own quote (its total plus the coupon amount it applied), not worked out
+  // here. Returns HTML; every figure goes through aud(), which only formats
+  // numbers.
+  const off = live ? state.couponOff : null;
+  if (off) {
+    if (state.qty === 1) {
+      const shipFee = BUNDLES?.single?.shipping ?? 0;
+      const now = state.total - shipFee;
+      const was = aud(now + off);
+      const n = aud(now);
+      if (!was || !n) return "";
+      return `<s class="pdp-was">${was}</s> ${n} + ${aud(shipFee)} shipping`;
+    }
+    const was = aud(state.total + off);
+    const n = aud(state.total);
+    if (!was || !n) return "";
+    return `<s class="pdp-was">${was}</s> ${n} &middot; free shipping`;
+  }
   // Before Wix has priced it, a welcome coupon means the real total is lower
   // than this. Say so rather than show a figure that quietly drops later.
   const pending = !live && welcomeActive() ? " · before your welcome discount" : "";
@@ -576,6 +598,15 @@ function perPair(n) {
   } catch {
     return "";
   }
+}
+
+/* Under the price when Wix has applied the welcome coupon: says so, with the
+ * saving Wix reported. Empty otherwise. */
+function couponLine() {
+  if (state.total == null || !state.couponOff) return "";
+  const pct = WELCOME?.percent ? `${WELCOME.percent}% ` : "";
+  const save = aud(state.couponOff);
+  return save ? `Welcome ${pct}off applied. You save ${save}.` : "";
 }
 
 /* --- the two choices --- */
@@ -903,7 +934,8 @@ function productPage() {
 
         <h4 class="pdp-step">How many pairs?</h4>
         ${pairPills()}
-        <p class="pdp-price" id="pdp-price" aria-live="polite">${text(priceLine())}</p>
+        <p class="pdp-price" id="pdp-price" aria-live="polite">${priceLine()}</p>
+        <p class="pdp-coupon" id="pdp-coupon">${text(couponLine())}</p>
         <p class="pdp-save" id="pdp-save">${text(saveLine())}</p>
 
         <h4 class="pdp-step">Height</h4>
@@ -1003,6 +1035,7 @@ function setQty(n) {
    * price line and the button after switching from three pairs down to one,
    * until a fresh quote happened to land. The mirrored total covers the gap. */
   state.total = null;
+  state.couponOff = null;
   const rows = el("#pdp-heights");
   if (rows) {
     rows.innerHTML = heightRows();
@@ -1204,7 +1237,9 @@ function updateActions() {
    * changes it, so there is no reason to make anyone choose a height and a
    * size before they are told what they will pay. */
   const priceNode = el("#pdp-price");
-  if (priceNode) priceNode.textContent = priceLine();
+  if (priceNode) priceNode.innerHTML = priceLine();
+  const couponNode = el("#pdp-coupon");
+  if (couponNode) couponNode.textContent = couponLine();
   const saveNode = el("#pdp-save");
   if (saveNode) saveNode.textContent = saveLine();
 
@@ -1248,6 +1283,15 @@ async function quoteOrder() {
     if (seq !== quoteSeq) return; // a newer choice is already being priced
     const p = t.priceSummary || {};
     state.total = Number(p.total?.amount) || null;
+    // The coupon's own line in Wix's quote, so automatic pack discounts are
+    // never mistaken for it.
+    const coupon = (t.appliedDiscounts || []).find((d) => d?.coupon);
+    const off = Number(coupon?.coupon?.amount?.amount) || 0;
+    state.couponOff = off > 0 ? off : null;
+    const priceNode = el("#pdp-price");
+    if (priceNode) priceNode.innerHTML = priceLine();
+    const couponNode = el("#pdp-coupon");
+    if (couponNode) couponNode.textContent = couponLine();
     const saveNode = el("#pdp-save");
     if (saveNode) saveNode.textContent = saveLine();
     if (buy && ready()) buy.textContent = `Checkout · ${wixMoney(p.total) || ""}`.trim();
