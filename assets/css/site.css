@@ -2483,6 +2483,21 @@ html.no-anim .home-view {
   text-transform: uppercase;
 }
 
+/* Price per pair under each pack count. Small and quiet; the unit drops to
+   its own line when the pill is narrow. */
+.opt-each {
+  margin-top: 0.15rem;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.opt-each-unit {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
 /* --- pairs --- */
 
 /* The total, directly under the pair pills. The pack count is the only thing
@@ -2506,11 +2521,17 @@ html.no-anim .home-view {
   margin-bottom: 0.25rem;
 }
 
+/* The second-pair line, set on a light lime wash so it stands out without
+   shouting: the same wash a chosen pill uses, ink text, never lime text. */
 .pdp-save {
+  display: inline-block;
   margin: 0 0 1.2rem;
-  color: var(--ink-soft);
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  background: hsl(69 100% 50% / 0.22);
+  color: var(--ink);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .pdp-save:empty {

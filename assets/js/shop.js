@@ -554,6 +554,30 @@ function saveLine() {
   return d ? `Get a second pair for just ${d} more, delivered.` : "";
 }
 
+/* Price per pair on each pack pill (Harry, 16 Dec 2026): $40, $30, $26.67,
+ * $23. Insole price only, from the mirrored pack prices, so one pair reads
+ * $40 and its A$9.95 shipping stays on the price line. Whole dollars drop the
+ * cents. Hidden while a welcome coupon is on, because the real per-pair price
+ * is then lower and a figure here would be wrong. */
+function perPair(n) {
+  if (welcomeActive()) return "";
+  const p = packPrice(n);
+  if (p == null || !n) return "";
+  const each = Math.round((p / n) * 100) / 100;
+  if (!CFG.currency) return "";
+  try {
+    const whole = Number.isInteger(each);
+    return new Intl.NumberFormat("en-AU", {
+      style: "currency",
+      currency: CFG.currency,
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2,
+    }).format(each);
+  } catch {
+    return "";
+  }
+}
+
 /* --- the two choices --- */
 
 function liftFace(c) {
@@ -855,6 +879,7 @@ function pairPills() {
               ${BADGE[n] ? `<span class="opt-badge">${BADGE[n]}</span>` : ""}
               <span class="opt-figure">${n}</span>
               <span class="opt-sub">${n === 1 ? "pair" : "pairs"}</span>
+              ${perPair(n) ? `<span class="opt-each">${text(perPair(n))}<span class="opt-each-unit"> per pair</span></span>` : ""}
             </span>
           </label>`
   ).join("")}</div>`;
