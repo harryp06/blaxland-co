@@ -2928,3 +2928,17 @@ html.no-anim .home-view {
 .pair-size-grid .opt-figure {
   font-size: 0.8rem;
 }
+
+/* The Checkout button with the welcome coupon on: the price before the coupon
+   struck through beside what they pay. Kept on one line, the struck figure a
+   step quieter than the live one so the lower price leads (Harry, 16 Dec 2026). */
+.btn-label {
+  white-space: nowrap;
+}
+
+.btn-was {
+  font-weight: 600;
+  opacity: 0.55;
+  text-decoration-thickness: 1.5px;
+  margin-right: 0.1em;
+}

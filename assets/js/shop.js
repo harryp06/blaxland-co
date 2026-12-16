@@ -524,30 +524,46 @@ function packTotal(n) {
   return p + ship;
 }
 
+/* The Checkout button's label. With the welcome coupon on and priced by Wix,
+ * the price before the coupon is struck through beside what they pay, e.g.
+ * "Checkout · $60.00 $51.00" with $60.00 struck. Both figures come from Wix's
+ * own quote (its total plus the coupon amount it applied). The button floats,
+ * so the discount stays in view wherever they are on the page (Harry,
+ * 16 Dec 2026). Returns HTML; figures go through aud(), which only formats
+ * numbers. */
+function buyLabel(totalText) {
+  const off = state.total != null ? state.couponOff : null;
+  if (off) {
+    const was = aud(state.total + off);
+    const now = aud(state.total);
+    if (was && now) {
+      return `<span class="btn-label">Checkout &middot; <s class="btn-was"><span class="sr-only">was </span>${was}</s> <span class="sr-only">now </span>${now}</span>`;
+    }
+  }
+  return totalText ? `Checkout &middot; ${totalText}` : "Checkout";
+}
+
 /* The price line under the pair pills. Present from the first paint, because
  * the pack count is the only thing that moves the price: every height and
  * every size costs the same, so there is nothing to wait for. */
 function priceLine() {
   const live = state.total != null;
-  // The welcome coupon is on and Wix has priced it: show the price before the
-  // coupon struck through, then what they pay. Both figures come from Wix's
-  // own quote (its total plus the coupon amount it applied), not worked out
-  // here. Returns HTML; every figure goes through aud(), which only formats
-  // numbers.
+  // The welcome coupon is on and Wix has priced it: show what they pay. The
+  // price before the coupon is struck through on the Checkout button instead,
+  // because that button floats and is always on screen (Harry, 16 Dec 2026).
+  // Returns HTML; every figure goes through aud(), which only formats numbers.
   const off = live ? state.couponOff : null;
   if (off) {
     if (state.qty === 1) {
       const shipFee = BUNDLES?.single?.shipping ?? 0;
       const now = state.total - shipFee;
-      const was = aud(now + off);
       const n = aud(now);
-      if (!was || !n) return "";
-      return `<s class="pdp-was">${was}</s> ${n} + ${aud(shipFee)} shipping`;
+      if (!n) return "";
+      return `${n} + ${aud(shipFee)} shipping`;
     }
-    const was = aud(state.total + off);
     const n = aud(state.total);
-    if (!was || !n) return "";
-    return `<s class="pdp-was">${was}</s> ${n} &middot; free shipping`;
+    if (!n) return "";
+    return `${n} &middot; free shipping`;
   }
   // Before Wix has priced it, a welcome coupon means the real total is lower
   // than this. Say so rather than show a figure that quietly drops later.
@@ -1265,7 +1281,7 @@ function updateActions() {
     // Lights up the moment the last choice is made — see .btn.is-ready.
     buy.classList.toggle("is-ready", can);
     const total = state.total != null ? aud(state.total) : aud(packTotal(state.qty));
-    buy.textContent = total ? `Checkout · ${total}` : "Checkout";
+    buy.innerHTML = buyLabel(total);
   }
 
   if (ready()) quoteOrder();
@@ -1304,7 +1320,7 @@ async function quoteOrder() {
     if (couponNode) couponNode.textContent = couponLine();
     const saveNode = el("#pdp-save");
     if (saveNode) saveNode.textContent = saveLine();
-    if (buy && ready()) buy.textContent = `Checkout · ${wixMoney(p.total) || ""}`.trim();
+    if (buy && ready()) buy.innerHTML = buyLabel(aud(state.total));
   } catch (err) {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
@@ -1773,7 +1789,7 @@ async function onBuy(e) {
   msg.textContent = "";
 
   btn.setAttribute("aria-disabled", "true");
-  const original = btn.textContent;
+  const original = btn.innerHTML;
   btn.textContent = "Working…";
 
   /* InitiateCheckout fires HERE — on the press, before Wix is called — rather
@@ -1873,7 +1889,7 @@ async function onBuy(e) {
     window.location = url;
   } catch (err) {
     btn.removeAttribute("aria-disabled");
-    btn.textContent = original;
+    btn.innerHTML = original;
 
     // Show the ACTUAL reason, not a generic apology. Every failure used to
     // render the same sentence, which made the error useless for diagnosis —
