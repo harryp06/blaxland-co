@@ -535,6 +535,25 @@ function priceLine() {
   return `${t} · free shipping${pending}`;
 }
 
+/* Under the price line on one pair: what a second pair costs, delivered.
+ * 1 pair is A$40 + A$9.95 shipping, 2 pairs are A$60 with free shipping, so
+ * the second pair is A$10.05 more (checked against Wix's own totals, 16 Dec
+ * 2026). Worked out from the mirrored pack totals, never typed in, and only
+ * shown at standard prices: hidden when a welcome coupon is on, and hidden
+ * once Wix's real one-pair total differs from the mirror (some other
+ * discount), so it can't state a saving that isn't real. */
+function saveLine() {
+  if (state.qty !== 1 || welcomeActive()) return "";
+  const one = packTotal(1);
+  const two = packTotal(2);
+  if (one == null || two == null) return "";
+  if (state.total != null && Math.abs(state.total - one) > 0.004) return "";
+  const diff = Math.round((two - one) * 100) / 100;
+  if (!(diff > 0 && diff < one)) return "";
+  const d = aud(diff);
+  return d ? `Get a second pair for just ${d} more, delivered.` : "";
+}
+
 /* --- the two choices --- */
 
 function liftFace(c) {
@@ -542,7 +561,7 @@ function liftFace(c) {
   if (!l) return text(c.label);
   return (
     `<span class="opt-figure">${text(l.inch)}</span>` +
-    `<span class="opt-sub">${text(l.cm)} &middot; ${text(l.name)}</span>`
+    `<span class="opt-sub">(${text(l.cm)}) &middot; ${text(l.name)}</span>`
   );
 }
 
@@ -827,7 +846,7 @@ function renderPackStrip() {
 const SHOTS = [LIFT_SHOTS[20]];
 
 function pairPills() {
-  const BADGE = { 2: "Most popular", 5: "Best value" };
+  const BADGE = { 2: "Recommended", 5: "Best value" };
   return `<div class="opt-grid opt-grid-pairs" role="radiogroup" aria-label="Pairs">${PACKS.map(
     (n) => `
           <label class="opt">
@@ -860,6 +879,7 @@ function productPage() {
         <h4 class="pdp-step">How many pairs?</h4>
         ${pairPills()}
         <p class="pdp-price" id="pdp-price" aria-live="polite">${text(priceLine())}</p>
+        <p class="pdp-save" id="pdp-save">${text(saveLine())}</p>
 
         <h4 class="pdp-step">Height</h4>
         <div id="pdp-heights">${heightRows()}</div>
@@ -1160,6 +1180,8 @@ function updateActions() {
    * size before they are told what they will pay. */
   const priceNode = el("#pdp-price");
   if (priceNode) priceNode.textContent = priceLine();
+  const saveNode = el("#pdp-save");
+  if (saveNode) saveNode.textContent = saveLine();
 
   // Which pair is being asked for, so the row can say so and stand out.
   markActivePair();
@@ -1201,6 +1223,8 @@ async function quoteOrder() {
     if (seq !== quoteSeq) return; // a newer choice is already being priced
     const p = t.priceSummary || {};
     state.total = Number(p.total?.amount) || null;
+    const saveNode = el("#pdp-save");
+    if (saveNode) saveNode.textContent = saveLine();
     if (buy && ready()) buy.textContent = `Checkout · ${wixMoney(p.total) || ""}`.trim();
   } catch (err) {
     if (seq !== quoteSeq) return;

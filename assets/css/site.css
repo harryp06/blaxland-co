@@ -317,6 +317,16 @@ section:first-of-type {
   margin-top: 2rem;
 }
 
+/* Price and shipping under the button: small and quiet, so it answers
+   "how much?" without competing with the button. */
+.hero-price {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+}
+
 /* ---------- buttons ---------- */
 
 .btn {
@@ -2487,6 +2497,23 @@ html.no-anim .home-view {
 }
 
 .pdp-price:empty {
+  display: none;
+}
+
+/* The second-pair line under the one-pair price. Quiet, so the price stays
+   the thing you read first. */
+.pdp-price:has(+ .pdp-save:not(:empty)) {
+  margin-bottom: 0.25rem;
+}
+
+.pdp-save {
+  margin: 0 0 1.2rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pdp-save:empty {
   display: none;
 }
 
