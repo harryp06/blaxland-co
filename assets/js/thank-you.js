@@ -203,22 +203,24 @@ function render(v) {
   for (const [k, val, kind] of v.sums) {
     dl.append(el("dt", null, k), el("dd", kind === "save" ? "ty-save" : null, val));
   }
-  if (v.total) {
-    const dd = el("dd", "ty-total", v.total);
-    dd.append(el("small", null, "AUD"));
-    dl.append(el("dt", "ty-total", "Total"), dd);
-  }
+  // No Total line (Harry, 16 Dec 2026): when the page can't read the real
+  // order it would show a figure that may not match what was charged. The
+  // receipt email carries the final total.
 
   $("ty-card").hidden = false;
   $("ty-fallback").hidden = true;
 }
 
 /* ---------- delivery estimate ----------
- * Orders arrive 9 to 15 days after the order is placed (Harry, 12 Dec 2026),
- * counted in calendar days from the order date in Brisbane time: ordered
- * 10 Dec, arrives 19 to 25 Dec. Change the two numbers here if that changes.
+ * Orders arrive 9 to 15 business days after the order is placed, counted from
+ * the order date in Brisbane time (Harry, 16 Dec 2026). Weekends and the
+ * national public holidays below are skipped, so the range never lands on
+ * Christmas Day. Change the two numbers here if that changes.
  */
 const ETA_DAYS = [9, 15];
+// Fixed-date national public holidays (month-day). Easter and the King's
+// Birthday move each year and aren't counted.
+const HOLIDAYS = new Set(["01-01", "01-26", "04-25", "12-25", "12-26"]);
 const TZ = "Australia/Brisbane";
 
 function ymdIn(date) {
@@ -232,12 +234,26 @@ function ymdIn(date) {
 function showEta(orderDate) {
   const placed = orderDate && !isNaN(new Date(orderDate)) ? new Date(orderDate) : new Date();
   const start = ymdIn(placed);
-  const add = (n) => new Date(start.getTime() + n * 864e5);
+  const isWorkday = (d) => {
+    const wd = d.getUTCDay();
+    const md = `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    return wd !== 0 && wd !== 6 && !HOLIDAYS.has(md);
+  };
+  // The date n business days after the order day.
+  const add = (n) => {
+    let d = new Date(start.getTime());
+    let left = n;
+    while (left > 0) {
+      d = new Date(d.getTime() + 864e5);
+      if (isWorkday(d)) left--;
+    }
+    return d;
+  };
   const fmt = (d, opts) => d.toLocaleDateString("en-AU", { timeZone: "UTC", ...opts });
   const day = (d) => `${fmt(d, { weekday: "short" })} ${fmt(d, { day: "numeric", month: "short" })}`;
   $("ty-eta-range").textContent = `${day(add(ETA_DAYS[0]))} to ${day(add(ETA_DAYS[1]))}`;
   $("ty-eta-basis").textContent =
-    `${ETA_DAYS[0]} to ${ETA_DAYS[1]} days from your order on ${fmt(start, { day: "numeric", month: "long" })}.`;
+    `${ETA_DAYS[0]} to ${ETA_DAYS[1]} business days from your order on ${fmt(start, { day: "numeric", month: "long" })}.`;
 }
 
 /* ---------- start ---------- */

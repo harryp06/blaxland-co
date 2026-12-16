@@ -423,6 +423,12 @@ const EU_TO_AU = {
   "43-44": "9–10",
 };
 
+/* How the site words Wix's AU ranges where they differ from the variant names.
+ * Wix still calls them 7-8 and 8-10, which made 7 and 8 each sit in two bands;
+ * the site shows half sizes instead (Harry, 16 Dec 2026). Display only: the
+ * Wix variants and checkout keep their own names. */
+const AU_DISPLAY = { "7-8": "7.5–8", "8-10": "8.5–10" };
+
 /* A bare numeric range — "6-7", "2.5-3.5", "8-10". */
 const AU_RANGE = /^\d+(?:\.\d+)?-\d+(?:\.\d+)?$/;
 
@@ -430,13 +436,17 @@ function sizeLabel(label) {
   // Shown as the bare AU range ("6–7"); the step's heading says they are
   // Australian men's sizes, so each button doesn't need to.
   const raw = String(label || "").trim();
-  if (/\bau\b/i.test(raw)) return raw.replace(/\bau\b\s*/i, "").replace(/-/g, "–");
+  if (/\bau\b/i.test(raw)) {
+    const bare = raw.replace(/\bau\b\s*/i, "").replace(/[–—]/g, "-").replace(/\s+/g, "");
+    return AU_DISPLAY[bare] || bare.replace(/-/g, "–");
+  }
   const key = raw.replace(/^eu\s*/i, "").replace(/[–—]/g, "-").replace(/\s+/g, "");
   if (EU_TO_AU[key]) return EU_TO_AU[key];
   /* Wix carries the AU ranges directly, so a bare numeric range already IS
    * the Australian size and must be shown as-is. Translating it was the bug:
    * every one of Wix's five sizes fell through to the line below and the page
    * labelled Australian sizes "EU 2.5–3.5". */
+  if (AU_DISPLAY[key]) return AU_DISPLAY[key];
   if (AU_RANGE.test(key)) return key.replace(/-/g, "–");
   return `EU ${raw.replace(/-/g, "–")}`;
 }
@@ -507,15 +517,22 @@ function packTotal(n) {
  * every size costs the same, so there is nothing to wait for. */
 function priceLine() {
   const live = state.total != null;
-  const t = live ? aud(state.total) : aud(packTotal(state.qty));
-  if (!t) return "";
-  // No second currency figure here — aud() already formats the total, and
-  // "$49.95 · inc. A$9.95 shipping" reads like two prices.
-  const ship = state.qty === 1 ? "shipping included" : "free shipping";
   // Before Wix has priced it, a welcome coupon means the real total is lower
   // than this. Say so rather than show a figure that quietly drops later.
   const pending = !live && welcomeActive() ? " · before your welcome discount" : "";
-  return `${t} · ${ship}${pending}`;
+  // One pair reads "$40.00 + $9.95 shipping", the same split checkout shows
+  // (Harry, 16 Dec 2026). Wix's live total includes the A$9.95, so take it
+  // back out to show the insole price on its own.
+  if (state.qty === 1) {
+    const shipFee = BUNDLES?.single?.shipping ?? 0;
+    const base = live ? state.total - shipFee : packPrice(1);
+    const b = aud(base);
+    if (!b) return "";
+    return `${b} + ${aud(shipFee)} shipping${pending}`;
+  }
+  const t = live ? aud(state.total) : aud(packTotal(state.qty));
+  if (!t) return "";
+  return `${t} · free shipping${pending}`;
 }
 
 /* --- the two choices --- */
@@ -627,9 +644,9 @@ function optionButtons(o, group, face) {
  * shot from one distance on one baseline, so the only thing that changes
  * between them is the lift. */
 const LIFT_SHOTS = {
-  13: ["assets/img/cat-lift-13.jpg", "The Boost insole in profile — 0.5 inch of lift."],
-  20: ["assets/img/cat-lift-20.jpg", "The Air insole in profile — 0.78 inch of lift."],
-  29: ["assets/img/cat-lift-29.jpg", "The Max insole in profile — 1.15 inch of lift."],
+  13: ["assets/img/cat-lift-13.jpg", "The Boost insole in profile, with 0.5 inch of lift."],
+  20: ["assets/img/cat-lift-20.jpg", "The Air insole in profile, with 0.78 inch of lift."],
+  29: ["assets/img/cat-lift-29.jpg", "The Max insole in profile, with 1.15 inch of lift."],
 };
 
 function shotForLift(label) {
@@ -810,7 +827,7 @@ function renderPackStrip() {
 const SHOTS = [LIFT_SHOTS[20]];
 
 function pairPills() {
-  const BADGE = { 2: "Recommended", 5: "Best value" };
+  const BADGE = { 2: "Most popular", 5: "Best value" };
   return `<div class="opt-grid opt-grid-pairs" role="radiogroup" aria-label="Pairs">${PACKS.map(
     (n) => `
           <label class="opt">
@@ -849,7 +866,7 @@ function productPage() {
 
         <h4 class="pdp-step" id="pdp-size-step">Size <span class="pdp-note">Australian men's</span></h4>
         ${optionButtons(flow.sizeOpt, "size", sizeFace)}
-        <p class="pdp-hint">Used for every pair — any pair can be changed above.
+        <p class="pdp-hint">Used for every pair. Any pair can be changed above.
           Between sizes? Size up.</p>
       </div>
 
@@ -1156,7 +1173,7 @@ function updateActions() {
     // Lights up the moment the last choice is made — see .btn.is-ready.
     buy.classList.toggle("is-ready", can);
     const total = state.total != null ? aud(state.total) : aud(packTotal(state.qty));
-    buy.textContent = total ? `Checkout — ${total}` : "Checkout";
+    buy.textContent = total ? `Checkout · ${total}` : "Checkout";
   }
 
   if (ready()) quoteOrder();
@@ -1184,7 +1201,7 @@ async function quoteOrder() {
     if (seq !== quoteSeq) return; // a newer choice is already being priced
     const p = t.priceSummary || {};
     state.total = Number(p.total?.amount) || null;
-    if (buy && ready()) buy.textContent = `Checkout — ${wixMoney(p.total) || ""}`.trim();
+    if (buy && ready()) buy.textContent = `Checkout · ${wixMoney(p.total) || ""}`.trim();
   } catch (err) {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
