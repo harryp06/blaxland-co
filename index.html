@@ -33,7 +33,37 @@
       href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261216g" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261219a" />
+    <!-- Product data for Google. No rating or review fields: there are no
+         reviews yet (README claims policy). The price is the one-pair price;
+         if Wix prices change, change it here too. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "BLAXLAND AIR height insoles",
+      "brand": { "@type": "Brand", "name": "BLAXLAND AIR" },
+      "description": "Height insoles in 0.5\", 0.78\" and 1.15\" lifts that go in the shoes you already wear. Australian men's sizes 2.5 to 10.",
+      "image": ["https://blaxland.co/assets/img/og-card.jpg", "https://blaxland.co/assets/img/hero-row.jpg"],
+      "material": "EVA foam",
+      "offers": {
+        "@type": "Offer",
+        "url": "https://blaxland.co/",
+        "price": "40.00",
+        "priceCurrency": "AUD",
+        "availability": "https://schema.org/InStock",
+        "itemCondition": "https://schema.org/NewCondition",
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "applicableCountry": "AU",
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": 30,
+          "returnMethod": "https://schema.org/ReturnByMail",
+          "returnFees": "https://schema.org/ReturnFeesCustomerResponsibility"
+        }
+      }
+    }
+    </script>
     <!-- Meta Pixel + Google Analytics 4: assets/js/tracking.js -->
     <script src="assets/js/tracking.js"></script>
   </head>
@@ -155,43 +185,97 @@
         </div>
       </div>
 
-      <!-- ANSWERS ---------------------------------------------------------
-           Three questions, answered short. Everything here is either a plain
-           fact about the product or something Harry has worn himself. No
-           invented customers, no fabricated scarcity, and no absolute
-           promises about what other people will or won't notice. -->
-      <section id="answers" class="qa">
+      <!-- BANNER ----------------------------------------------------------
+           The idea from Conzuri's product page (a big product banner), in our
+           own look: one real product photo on paper, and the line from the
+           ads. No claim beyond what the ads already say. -->
+      <section class="banner" aria-label="BLAXLAND AIR">
+        <div class="wrap banner-inner">
+          <p class="banner-line">
+            Extra height in the shoes you <span>already wear.</span>
+          </p>
+          <figure class="banner-shot">
+            <img src="assets/img/hero-row.jpg"
+                 srcset="assets/img/hero-row-480.webp 480w, assets/img/hero-row-768.webp 768w, assets/img/hero-row-1200.webp 1200w"
+                 sizes="(min-width: 52rem) 50vw, 100vw"
+                 alt="Four BLAXLAND AIR insoles standing in a row, grey tops over lime green foam."
+                 loading="lazy" decoding="async">
+          </figure>
+        </div>
+      </section>
+
+      <!-- X-RAY -------------------------------------------------------------
+           The X-ray look from the ads. Both stills are frames of the same
+           shot in "Size Doesn't Matter" (V3), so the shoe and foot line up
+           exactly and only the insole changes. It is an illustration, and the
+           page says so under it. page.js runs the toggle and the scan. -->
+      <section id="xray" class="xray">
         <div class="wrap">
-          <h2 class="qa-h2">FAQ</h2>
+          <h2 class="qa-h2">See what's inside.</h2>
+          <p class="fit-intro">
+            Same shoe, same foot. The only thing that changes is the insole.
+          </p>
 
-          <div class="qa-list">
-            <div class="qa-item">
-              <h3>Will people notice I'm wearing them?</h3>
-              <p>
-                People may notice you're taller, but the insoles sit inside
-                your shoes. Choose a lift that keeps your heel below the
-                collar for the most discreet fit.
-              </p>
+          <div class="xray-card">
+            <div class="xray-stage" data-show="std">
+              <img class="xray-img xray-std" src="assets/img/xray-standard.jpg"
+                   srcset="assets/img/xray-standard-480.webp 480w, assets/img/xray-standard-768.webp 768w, assets/img/xray-standard-1080.webp 1080w"
+                   sizes="(min-width: 52rem) 46rem, 100vw" width="1080" height="650"
+                   alt="X-ray view of a sneaker with a foot resting on a thin, flat standard insole."
+                   loading="lazy" decoding="async">
+              <img class="xray-img xray-air" src="assets/img/xray-air.jpg"
+                   srcset="assets/img/xray-air-480.webp 480w, assets/img/xray-air-768.webp 768w, assets/img/xray-air-1080.webp 1080w"
+                   sizes="(min-width: 52rem) 46rem, 100vw" width="1080" height="650"
+                   alt="The same sneaker in X-ray with a BLAXLAND AIR Max insole in place of the standard one. The heel sits higher on the lime green insole."
+                   loading="lazy" decoding="async">
+              <span class="xray-scan" aria-hidden="true"></span>
             </div>
-
-            <div class="qa-item">
-              <h3>Will my heels slip out?</h3>
-              <p>
-                Not if the lift suits the shoe. <strong>Air</strong> sits well
-                in most sneakers. <strong>Max</strong> needs a boot or high-top
-                that holds your heel, so skip it in low canvas shoes.
-              </p>
-            </div>
-
-            <div class="qa-item">
-              <h3>Are they comfortable?</h3>
-              <p>
-                Yes. They're made from soft EVA, and we've worn them for hours
-                at a time. Everyone's feet are different, so comfort can vary
-                from person to person.
-              </p>
+            <div class="xray-toggle" role="group" aria-label="Choose the insole to show">
+              <button type="button" data-show="std" aria-pressed="true">Standard insole</button>
+              <button type="button" data-show="air" aria-pressed="false">BLAXLAND AIR</button>
             </div>
           </div>
+
+          <ol class="xray-steps">
+            <li><strong>Your old insole comes out.</strong> Most shoes have one that lifts out.</li>
+            <li><strong>Ours goes in its place.</strong> The thicker heel is where your height comes from.</li>
+            <li><strong>Nothing changes outside.</strong> No part of it sits outside the shoe.</li>
+          </ol>
+          <p class="xray-note">Illustration from our ad, shown with Max, our tallest lift.</p>
+        </div>
+      </section>
+
+      <!-- FEATURE TILES -----------------------------------------------------
+           Three plain facts, each with a real photo. Swipes sideways on a
+           phone, three across on a wide screen. -->
+      <section class="feats" aria-label="What you get">
+        <div class="wrap">
+          <ul class="feat-row">
+            <li class="feat">
+              <img src="assets/img/pair-three-quarter.jpg"
+                   srcset="assets/img/pair-three-quarter-480.webp 480w, assets/img/pair-three-quarter-768.webp 768w"
+                   sizes="(min-width: 52rem) 22rem, 70vw"
+                   alt="A pair of BLAXLAND AIR insoles, left and right."
+                   loading="lazy" decoding="async">
+              <p>Comes as a pair</p>
+            </li>
+            <li class="feat">
+              <img src="assets/img/lifts-low-angle.jpg"
+                   srcset="assets/img/lifts-low-angle-480.webp 480w, assets/img/lifts-low-angle-768.webp 768w"
+                   sizes="(min-width: 52rem) 22rem, 70vw"
+                   alt="The three lifts side by side, from the slim Boost to the tall Max."
+                   loading="lazy" decoding="async">
+              <p>Three lifts: 0.5&Prime;, 0.78&Prime; and 1.15&Prime;</p>
+            </li>
+            <li class="feat">
+              <img src="assets/img/underside.jpg"
+                   srcset="assets/img/underside-480.webp 480w, assets/img/underside-768.webp 768w"
+                   sizes="(min-width: 52rem) 22rem, 70vw"
+                   alt="The underside of two insoles, showing the lime green EVA foam."
+                   loading="lazy" decoding="async">
+              <p>Soft, light EVA foam</p>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -298,6 +382,134 @@
         </div>
       </section>
 
+      <!-- FAQ ---------------------------------------------------------------
+           Two tabs, so shipping questions don't bury the product ones. The
+           first three insole answers are the copy Harry approved on 16 Dec,
+           word for word; the rest come from faq.html and policies.html. If an
+           answer changes, change it there too. page.js runs the tabs; with no
+           script, both panels show. -->
+      <section id="faq" class="faq">
+        <div class="wrap">
+          <h2 class="qa-h2">Questions?</h2>
+          <p class="fit-intro">Before you order.</p>
+
+          <div class="faq-box">
+            <div class="faq-tabs" role="tablist" aria-label="Question topics">
+              <button type="button" role="tab" id="faq-tab-insoles" aria-controls="faq-insoles" aria-selected="true">Insoles</button>
+              <button type="button" role="tab" id="faq-tab-shipping" aria-controls="faq-shipping" aria-selected="false" tabindex="-1">Shipping &amp; returns</button>
+            </div>
+
+            <div class="faq-panel" role="tabpanel" id="faq-insoles" aria-labelledby="faq-tab-insoles">
+              <details open>
+                <summary>Will people notice I'm wearing them?</summary>
+                <p>
+                  People may notice you're taller, but the insoles sit inside
+                  your shoes. Choose a lift that keeps your heel below the
+                  collar for the most discreet fit.
+                </p>
+              </details>
+              <details>
+                <summary>Will my heels slip out?</summary>
+                <p>
+                  Not if the lift suits the shoe. <strong>Air</strong> sits well
+                  in most sneakers. <strong>Max</strong> needs a boot or high-top
+                  that holds your heel, so skip it in low canvas shoes.
+                </p>
+              </details>
+              <details>
+                <summary>Are they comfortable?</summary>
+                <p>
+                  Yes. They're made from soft EVA, and we've worn them for hours
+                  at a time. Everyone's feet are different, so comfort can vary
+                  from person to person.
+                </p>
+              </details>
+              <details>
+                <summary>How much height will I gain?</summary>
+                <p>
+                  Choose 0.5" (13mm), 0.78" (20mm) or 1.15" (29.2mm) of heel lift.
+                  That figure is the thickness of the insole, not a promise about
+                  your standing height. Some of the lift is absorbed by your foot
+                  and the shoe, and how much varies between people and between
+                  shoes.
+                </p>
+              </details>
+              <details>
+                <summary>Will they fit my shoes?</summary>
+                <p>
+                  <strong>0.5"</strong> goes in anything, down to low canvas
+                  sneakers. <strong>0.78"</strong> fits almost everything too,
+                  except very low canvas styles. <strong>1.15"</strong> wants
+                  something that holds your ankle, like a boot or a high-top.
+                  Your old insole comes out first, so you only lose the
+                  difference in thickness, not the whole lift.
+                </p>
+              </details>
+              <details>
+                <summary>What sizes do they come in?</summary>
+                <p>
+                  Five bands in Australian men's sizes: 2.5–3.5, 4–5.5, 6–7, 7.5–8
+                  and 8.5–10, the same five you'll see when you order. Between two
+                  bands? Take the larger one: the insole can be trimmed down at
+                  the toe, but it can't be made bigger. Wear women's sizes? Go
+                  down about 2.
+                </p>
+              </details>
+              <details>
+                <summary>What are they made of?</summary>
+                <p>
+                  EVA (ethylene-vinyl acetate), a flexible, lightweight foam. We
+                  chose it for comfort, shock absorption and, of course, the lift.
+                </p>
+              </details>
+            </div>
+
+            <div class="faq-panel" role="tabpanel" id="faq-shipping" aria-labelledby="faq-tab-shipping">
+              <details open>
+                <summary>How much is shipping?</summary>
+                <p>
+                  We ship within Australia only. Shipping is $9.95 for one pair and
+                  free for two or more, shown before you pay.
+                </p>
+              </details>
+              <details>
+                <summary>How long does delivery take?</summary>
+                <p>
+                  Delivery takes 9 to 15 business days from the day you order. If
+                  you need it by a particular day, email us first and we'll tell
+                  you honestly whether it will make it.
+                </p>
+              </details>
+              <details>
+                <summary>How do I track my order?</summary>
+                <p>We email your tracking link as soon as your order ships.</p>
+              </details>
+              <details>
+                <summary>Can I return them if I change my mind?</summary>
+                <p>
+                  Yes, within 30 days of delivery. Email
+                  <a href="mailto:support@blaxland.co">support@blaxland.co</a> to
+                  start a return and we'll send you the return address. You pay
+                  the return postage, and we refund you once your return arrives.
+                </p>
+              </details>
+              <details>
+                <summary>What if something's wrong with my order?</summary>
+                <p>
+                  Email
+                  <a href="mailto:support@blaxland.co">support@blaxland.co</a> with
+                  your order number. If an item is faulty or not as described you
+                  are entitled to a repair, replacement or refund under the
+                  Australian Consumer Law, and nothing we say takes that away.
+                </p>
+              </details>
+            </div>
+          </div>
+
+          <p class="faq-more"><a href="faq.html">All questions</a> &middot; <a href="policies.html">Shipping &amp; returns policy</a></p>
+        </div>
+      </section>
+
     </main>
 
     <!-- Always one tap back to the product. Shown by site.js whenever neither
@@ -388,6 +600,7 @@
 
 
     <script src="assets/js/site.js"></script>
+    <script src="assets/js/page.js?v=20261219a"></script>
     <script src="assets/js/wix-config.js"></script>
     <script type="module" src="assets/js/shop.js?v=20261216g"></script>
     <!-- Omnisend: signup popup, form events and on-site tracking. Brand ID is
