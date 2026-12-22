@@ -12,8 +12,11 @@
  *   PageView          every page load                     page_view (automatic)
  *   ViewContent       product screen opens                view_item
  *   AddToCart         every pair has a height and size    add_to_cart
- *   InitiateCheckout  handing off to Wix checkout         begin_checkout
- *   Purchase          thank-you page after a Wix order    purchase
+ *   (Wix sends)       handing off to Wix checkout         begin_checkout
+ *   (Wix sends)       thank-you page after a Wix order    purchase
+ *
+ * InitiateCheckout and Purchase go to Meta from Wix's own Meta connection,
+ * not from this site, so each order counts once. See the note on send().
  *
  * AddToCart fires when the order is first COMPLETE, not on the Checkout press.
  * Next to the press it had no time to dispatch before the redirect, and it was
@@ -187,9 +190,14 @@
    *
    * Any event that needs to reach GA4 must therefore be fired where the page
    * will still be alive seconds later, not next to a navigation. */
+  /* Pass metaEvent as null to send a GA4-only event. InitiateCheckout and
+   * Purchase are null here on purpose: Wix's own Meta connection on the
+   * checkout domain already sends both to Meta (browser and server) with its
+   * own event IDs, so sending them from this site too counted every order
+   * twice in Meta. One sender per event. GA4 still gets both from here. */
   function send(metaEvent, gaEvent, d, eventId) {
     d = d || {};
-    if (meta && window.fbq) {
+    if (metaEvent && meta && window.fbq) {
       if (eventId) window.fbq("track", metaEvent, metaParams(d), { eventID: eventId });
       else window.fbq("track", metaEvent, metaParams(d));
     }
@@ -221,7 +229,7 @@
       for (var k in d) pending[k] = d[k];
       pending.at = Date.now();
       writeJson(PENDING_KEY, pending);
-      send("InitiateCheckout", "begin_checkout", d);
+      send(null, "begin_checkout", d); // Meta gets this from Wix
     },
     // Call on the thank-you page. orderId comes from Wix's return URL, if any.
     purchase: function (orderId) {
@@ -236,7 +244,7 @@
 
       // The ID becomes Meta's eventID (de-dupes against a future server-side
       // event) and GA4's transaction_id (de-dupes repeat purchase hits).
-      send("Purchase", "purchase", pending, id);
+      send(null, "purchase", pending, id); // Meta gets this from Wix
       sent.push(id);
       writeJson(SENT_KEY, sent.slice(-20));
       try { store("localStorage").removeItem(PENDING_KEY); } catch (e) { /* ignore */ }
