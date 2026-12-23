@@ -173,8 +173,8 @@ stop being true.
 
 Three rules, and they are not negotiable:
 
-1. **The delivery estimate is 9 to 15 calendar days from the order date**,
-   set by Harry on 12 Dec 2026. Checkout (Wix), the shipping policy, the FAQ
+1. **The delivery estimate is 5 to 10 business days from the order date**,
+   from Kira's YUN-EconoLink quote of 22 Dec 2026. Checkout (Wix), the shipping policy, the FAQ
    and the confirmation page all say the same; change them together.
 2. **No change-of-mind or money-back guarantee is advertised until its terms
    are written down** — when the clock starts, who pays return postage, and

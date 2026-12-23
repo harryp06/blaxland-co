@@ -212,12 +212,12 @@ function render(v) {
 }
 
 /* ---------- delivery estimate ----------
- * Orders arrive 9 to 15 business days after the order is placed, counted from
- * the order date in Brisbane time (Harry, 16 Dec 2026). Weekends and the
+ * Orders arrive 5 to 10 business days after the order is placed, counted from
+ * the order date in Brisbane time (Kira's quote, 22 Dec 2026). Weekends and the
  * national public holidays below are skipped, so the range never lands on
  * Christmas Day. Change the two numbers here if that changes.
  */
-const ETA_DAYS = [9, 15];
+const ETA_DAYS = [5, 10];
 // Fixed-date national public holidays (month-day). Easter and the King's
 // Birthday move each year and aren't counted.
 const HOLIDAYS = new Set(["01-01", "01-26", "04-25", "12-25", "12-26"]);
