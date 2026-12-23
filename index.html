@@ -33,14 +33,23 @@
       href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261216g" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261224a" />
     <!-- Meta Pixel + Google Analytics 4: assets/js/tracking.js -->
     <script src="assets/js/tracking.js"></script>
+    <!-- New Year sale: end time, countdown, sale prices. Before paint. -->
+    <script src="assets/js/sale.js?v=20261224a"></script>
   </head>
 
   <body>
     <div class="home-view" id="home">
-    <div class="announce">Free shipping in Australia on 2+ pairs</div>
+    <!-- New Year sale bar (assets/js/sale.js). The countdown runs to the one
+         fixed end time for everyone. Without JS, or after the sale, the
+         standard bar shows instead. -->
+    <div class="announce announce-sale sale-only">
+      <span>New Year sale: 15% off every pack</span>
+      <span class="announce-count">Ends in <span data-sale-countdown></span><span class="sr-only">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
+    </div>
+    <div class="announce nosale-only">Free shipping in Australia on 2+ pairs</div>
 
     <header class="nav">
       <div class="wrap nav-inner">
@@ -141,7 +150,8 @@
         </p>
         <div class="hero-actions">
           <a class="btn" href="#lift">Choose your lift</a>
-          <p class="hero-price">From $40 AUD &middot; Free shipping on 2+ pairs</p>
+          <p class="hero-price nosale-only">From $40 AUD &middot; Free shipping on 2+ pairs</p>
+          <p class="hero-price sale-only">New Year sale: from <s class="price-was"><span class="sr-only">was </span>$40</s> <strong><span class="sr-only">now </span>$34</strong> AUD &middot; ends Sun 10 Jan</p>
         </div>
       </section>
 
@@ -286,12 +296,22 @@
             <p class="versus-copy">
               Height-boosting shoes start around <strong>$200</strong> and run
               past $400, and you get stuck with the styles that you're given.
-              <strong>From only $40</strong>, these go in the shoes you
-              already own and already wear.
+              <strong>From only <span class="nosale-only">$40</span><span class="sale-only">$34</span></strong>,
+              these go in the shoes you already own and already wear.
             </p>
-            <p class="versus-note">
+            <p class="versus-note nosale-only">
               One pair $40 + $9.95 shipping &middot; two $60 &middot; three $80 &middot; five
               $115. Free shipping on two or more. Prices in AUD, no GST.
+            </p>
+            <!-- Sale prices = pack price less 15%, to the cent, the same sums
+                 Wix does with the NEWYEAR15 coupon. Shipping isn't discounted. -->
+            <p class="versus-note sale-only">
+              New Year sale, 15% off until Sun 10 Jan, 11:59 pm AEST:
+              one pair <s class="price-was">$40</s> $34 + $9.95 shipping &middot;
+              two <s class="price-was">$60</s> $51 &middot;
+              three <s class="price-was">$80</s> $68 &middot;
+              five <s class="price-was">$115</s> $97.75.
+              Free shipping on two or more. Prices in AUD, no GST.
             </p>
             <a class="btn btn-block" href="#lift">Choose your lift</a>
           </div>
@@ -389,14 +409,19 @@
 
     <script src="assets/js/site.js"></script>
     <script src="assets/js/wix-config.js"></script>
-    <script type="module" src="assets/js/shop.js?v=20261216g"></script>
+    <script type="module" src="assets/js/shop.js?v=20261224a"></script>
     <!-- Omnisend: signup popup, form events and on-site tracking. Brand ID is
          public (it ships to every visitor's browser by design). -->
     <script type="text/javascript">
-      window.omnisend = window.omnisend || [];
-      omnisend.push(["brandID", "6ae2e3609a7bffffbe02c03d"]);
-      omnisend.push(["track", "$pageViewed"]);
-      !function(){var e=document.createElement("script");e.type="text/javascript",e.async=!0,e.src="https://omnisnippet1.com/inshop/launcher-v2.js";var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t)}();
+      // Not loaded during the New Year sale (assets/js/sale.js): its 15%
+      // signup popup would offer what everyone already gets. It comes back by
+      // itself when the sale ends.
+      if (!(window.BLX_SALE && window.BLX_SALE.active())) {
+        window.omnisend = window.omnisend || [];
+        omnisend.push(["brandID", "6ae2e3609a7bffffbe02c03d"]);
+        omnisend.push(["track", "$pageViewed"]);
+        !function(){var e=document.createElement("script");e.type="text/javascript",e.async=!0,e.src="https://omnisnippet1.com/inshop/launcher-v2.js";var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t)}();
+      }
     </script>
   </body>
 </html>

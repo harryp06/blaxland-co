@@ -2942,3 +2942,48 @@ html.no-anim .home-view {
   text-decoration-thickness: 1.5px;
   margin-right: 0.1em;
 }
+
+/* ---------- New Year sale (assets/js/sale.js, Dec 2026) ----------
+ * sale.js puts "is-sale" on <html> before paint while the sale runs and takes
+ * it off when it ends. .sale-only shows only then; .nosale-only the rest of
+ * the time. Without JS the sale bits stay hidden, so nobody sees a sale price
+ * that checkout wouldn't give them. */
+html:not(.is-sale) .sale-only {
+  display: none !important;
+}
+html.is-sale .nosale-only {
+  display: none !important;
+}
+
+.announce-sale {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 1rem;
+}
+.announce-count {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The full price, struck through in front of the sale price. */
+.price-was {
+  opacity: 0.55;
+  font-weight: inherit;
+  text-decoration-thickness: 1.5px;
+  margin-right: 0.15em;
+}
+.hero-price strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.pdp-sale-ends {
+  margin: -0.8rem 0 1.2rem;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.pdp-sale-date {
+  white-space: nowrap;
+}
