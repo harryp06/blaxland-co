@@ -20,10 +20,12 @@
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="../assets/css/site.css" />
+    <link rel="stylesheet" href="../assets/css/site.css?v=20261224a" />
     <link rel="stylesheet" href="../assets/css/thank-you.css" />
     <!-- Meta Pixel + Google Analytics 4: assets/js/tracking.js -->
     <script src="../assets/js/tracking.js"></script>
+    <!-- New Year sale: end time, countdown, sale prices. Before paint. -->
+    <script src="../assets/js/sale.js?v=20261224a"></script>
     <!-- Wix client ID and SDK versions, so the page can read back the order. -->
     <script src="../assets/js/wix-config.js"></script>
   </head>
@@ -182,10 +184,15 @@
     <!-- Omnisend: signup popup, form events and on-site tracking. Brand ID is
          public (it ships to every visitor's browser by design). -->
     <script type="text/javascript">
-      window.omnisend = window.omnisend || [];
-      omnisend.push(["brandID", "6ae2e3609a7bffffbe02c03d"]);
-      omnisend.push(["track", "$pageViewed"]);
-      !function(){var e=document.createElement("script");e.type="text/javascript",e.async=!0,e.src="https://omnisnippet1.com/inshop/launcher-v2.js";var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t)}();
+      // Not loaded during the New Year sale (assets/js/sale.js): its 15%
+      // signup popup would offer what everyone already gets. It comes back by
+      // itself when the sale ends.
+      if (!(window.BLX_SALE && window.BLX_SALE.active())) {
+        window.omnisend = window.omnisend || [];
+        omnisend.push(["brandID", "6ae2e3609a7bffffbe02c03d"]);
+        omnisend.push(["track", "$pageViewed"]);
+        !function(){var e=document.createElement("script");e.type="text/javascript",e.async=!0,e.src="https://omnisnippet1.com/inshop/launcher-v2.js";var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t)}();
+      }
     </script>
   </body>
 </html>

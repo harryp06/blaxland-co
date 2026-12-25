@@ -99,6 +99,32 @@ function saveWelcome(data) {
 
 const welcomeActive = () => Boolean(WELCOME?.coupon && readWelcome()?.code);
 
+/* New Year sale (assets/js/sale.js). While it runs, its coupon goes on every
+ * cart and the page shows sale prices to everyone. It outranks the welcome
+ * code: Wix takes one coupon per cart, and both are 15%. */
+const SALE = window.BLX_SALE || null;
+const saleActive = () => Boolean(SALE?.coupon && SALE.active?.());
+
+/* The coupon this visitor's cart gets, if any. One place, so the price on the
+ * page and the coupon in the cart can never disagree. */
+function activeDiscount() {
+  if (saleActive()) {
+    return { kind: "sale", coupon: SALE.coupon, percent: Number(SALE.percent) || 0 };
+  }
+  if (welcomeActive()) {
+    return { kind: "welcome", coupon: WELCOME.coupon, percent: Number(WELCOME.percent) || 0 };
+  }
+  return null;
+}
+
+/* A pack price with the active discount taken off, to the cent. This is the
+ * page's estimate; Wix's own quote replaces it once a cart exists. */
+function discounted(price) {
+  const d = activeDiscount();
+  if (price == null || !d || !(d.percent > 0)) return price;
+  return Math.round((price - Math.round(price * d.percent) / 100) * 100) / 100;
+}
+
 function captureWelcomeFromUrl() {
   // The welcome email links back with ?code=BLX15LND, so someone who signed up
   // on their phone and comes back on a laptop still gets it applied.
@@ -550,11 +576,10 @@ function priceView() {
     return { now, was: struck ? full : null, ship };
   }
   if (full == null) return null;
-  const pct = Number(WELCOME?.percent) || 0;
-  if (welcomeActive() && pct > 0) {
-    const p = packPrice(state.qty);
-    const disc = Math.round(p * pct) / 100; // to the cent
-    return { now: Math.round((full - disc) * 100) / 100, was: full, ship };
+  const p = packPrice(state.qty);
+  const off = discounted(p);
+  if (off != null && p - off > 0.004) {
+    return { now: Math.round((off + ship) * 100) / 100, was: full, ship };
   }
   return { now: full, was: null, ship };
 }
@@ -584,14 +609,25 @@ function buyLabel() {
 function priceLine() {
   const v = priceView();
   if (!v) return "";
+  // With a discount on, the pack's full price is struck through in front of
+  // what they pay (New Year sale, Harry, 23 Dec 2026): "$40.00 $34.00 +
+  // $9.95 shipping" with $40.00 struck. Shipping is never discounted.
+  // Sale only: the welcome code keeps its old look (struck on the button).
+  const was =
+    v.was != null && activeDiscount()?.kind === "sale"
+      ? aud(Math.round((v.was - v.ship) * 100) / 100)
+      : null;
+  const struck = was
+    ? `<s class="price-was"><span class="sr-only">was </span>${was}</s> <span class="sr-only">now </span>`
+    : "";
   if (state.qty === 1) {
     const b = aud(v.now - v.ship);
     if (!b) return "";
-    return `${b} + ${aud(v.ship)} shipping`;
+    return `${struck}${b} + ${aud(v.ship)} shipping`;
   }
   const t = aud(v.now);
   if (!t) return "";
-  return `${t} &middot; free shipping`;
+  return `${struck}${t} &middot; free shipping`;
 }
 
 /* Under the price line on one pair: what a second pair costs, delivered.
@@ -602,10 +638,15 @@ function priceLine() {
  * once Wix's real one-pair total differs from the mirror (some other
  * discount), so it can't state a saving that isn't real. */
 function saveLine() {
-  if (state.qty !== 1 || welcomeActive()) return "";
-  const one = packTotal(1);
-  const two = packTotal(2);
-  if (one == null || two == null) return "";
+  // The welcome code keeps the old rule (hidden). During the sale the line
+  // is worked out at sale prices: 1 pair A$34 + A$9.95, 2 pairs A$51, so the
+  // second pair is A$7.05 more delivered.
+  if (state.qty !== 1 || (welcomeActive() && !saleActive())) return "";
+  const p1 = discounted(packPrice(1));
+  const p2 = discounted(packPrice(2));
+  if (p1 == null || p2 == null) return "";
+  const one = Math.round((p1 + (BUNDLES?.single?.shipping ?? 0)) * 100) / 100;
+  const two = p2;
   if (state.total != null && Math.abs(state.total - one) > 0.004) return "";
   const diff = Math.round((two - one) * 100) / 100;
   if (!(diff > 0 && diff < one)) return "";
@@ -619,8 +660,10 @@ function saveLine() {
  * cents. Hidden while a welcome coupon is on, because the real per-pair price
  * is then lower and a figure here would be wrong. */
 function perPair(n) {
-  if (welcomeActive()) return "";
-  const p = packPrice(n);
+  // Hidden with the welcome code (old rule). During the sale it shows the
+  // sale price per pair: $34, $25.50, $22.67, $19.55.
+  if (welcomeActive() && !saleActive()) return "";
+  const p = discounted(packPrice(n));
   if (p == null || !n) return "";
   const each = Math.round((p / n) * 100) / 100;
   if (!CFG.currency) return "";
@@ -642,9 +685,14 @@ function perPair(n) {
 function couponLine() {
   const v = priceView();
   if (v?.was == null) return "";
-  const pct = WELCOME?.percent ? `${WELCOME.percent}% ` : "";
+  const d = activeDiscount();
   const save = aud(Math.round((v.was - v.now) * 100) / 100);
-  return save ? `Welcome ${pct}off applied. You save ${save}.` : "";
+  if (!save) return "";
+  if (d?.kind === "sale") {
+    return `${SALE.name}: ${d.percent}% off applied. You save ${save}.`;
+  }
+  const pct = WELCOME?.percent ? `${WELCOME.percent}% ` : "";
+  return `Welcome ${pct}off applied. You save ${save}.`;
 }
 
 /* --- the two choices --- */
@@ -974,6 +1022,8 @@ function productPage() {
         ${pairPills()}
         <p class="pdp-price" id="pdp-price" aria-live="polite">${priceLine()}</p>
         <p class="pdp-coupon" id="pdp-coupon">${text(couponLine())}</p>
+        <p class="pdp-sale-ends sale-only">Sale ends in <span data-sale-countdown></span>
+          <span class="pdp-sale-date">(Sun 10 Jan, 11:59 pm AEST)</span></p>
         <p class="pdp-save" id="pdp-save">${text(saveLine())}</p>
 
         <h4 class="pdp-step">Height</h4>
@@ -1296,6 +1346,23 @@ function updateActions() {
   }
 
   if (ready()) quoteOrder();
+}
+
+/* The sale's end time passed while the page was open (sale.js fires this).
+ * Back to standard prices in place, without a reload, so nobody loses the
+ * pairs they already picked. The next Wix quote is made without the coupon. */
+function onSaleEnded() {
+  if (!state.product) return;
+  state.total = null;
+  state.couponOn = false;
+  document.querySelectorAll('.opt-grid-pairs input[name="pairs"]').forEach((inp) => {
+    const each = inp.parentElement?.querySelector(".opt-each");
+    if (!each) return;
+    const v = perPair(Number(inp.value));
+    if (!v) each.remove();
+    else if (each.firstChild) each.firstChild.textContent = v;
+  });
+  updateActions();
 }
 
 /* --- the total, from Wix ---
@@ -1758,13 +1825,15 @@ async function fillCart() {
   // it (coupon missing, already used by this customer), carry on without
   // it — a full-price checkout beats a failed one, and the code can still
   // be typed at checkout.
-  if (welcomeActive()) {
+  // During the New Year sale, the sale coupon goes on for everyone instead.
+  const disc = activeDiscount();
+  if (disc) {
     try {
       await state.client.currentCart.updateCurrentCart({
-        couponCode: WELCOME.coupon,
+        couponCode: disc.coupon,
       });
     } catch (err) {
-      console.warn("[blaxland] welcome coupon not applied:", err?.details?.applicationError?.code || err);
+      console.warn(`[blaxland] ${disc.kind} coupon not applied:`, err?.details?.applicationError?.code || err);
     }
   }
 }
@@ -1942,6 +2011,7 @@ async function onBuy(e) {
   // loading is not missed.
   captureWelcomeFromUrl();
   listenForSignup();
+  window.addEventListener("blx:sale-ended", onSaleEnded);
 
   if (!el("#shop")) return;
 

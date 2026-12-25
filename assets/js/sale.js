@@ -1,0 +1,98 @@
+/* New Year sale (Harry, 23 Dec 2026).
+ *
+ * 15% off every pack for everyone, until the end time below. Loaded in <head>
+ * on every page, before anything paints, so the sale prices never flash in
+ * after the full ones.
+ *
+ * HOW IT ENDS. Everything sale-only keys off `ends`. Before it, <html> gets
+ * the class "is-sale" (CSS shows .sale-only, hides .nosale-only) and shop.js
+ * puts the sale coupon on the cart. After it, the class comes off, the coupon
+ * stops being applied and the page is back to standard prices on its own: no
+ * deploy needed. The Wix coupon itself expires at the same moment, so the
+ * checkout total ends with the page.
+ *
+ * The countdown counts down to that one fixed moment. It is the same for every
+ * visitor and never restarts (ACCC: a sale has to really end, and a "was" price
+ * has to be the price it really was: A$40, the price since November).
+ *
+ * The end time is Brisbane time (UTC+10, no daylight saving). To change the
+ * sale, change `ends` here, the coupon's end date in Wix, and the written end
+ * date in index.html and faq.html (search "10 Jan").
+ *
+ * ?sale=off previews the page as it will be after the sale, on this visit
+ * only. There is deliberately no way to turn the sale ON from the address bar.
+ */
+(function () {
+  var SALE = {
+    name: "New Year sale",
+    // Wix coupon: Marketing > Coupons, 15% off, ends with the sale.
+    coupon: "NEWYEAR15",
+    percent: 15,
+    ends: "2027-01-10T23:59:59+10:00",
+  };
+
+  var endMs = Date.parse(SALE.ends);
+  var forcedOff = false;
+  try {
+    forcedOff = new URLSearchParams(window.location.search).get("sale") === "off";
+  } catch (e) {
+    /* old browser: no override */
+  }
+
+  SALE.endMs = endMs;
+  SALE.active = function () {
+    return !forcedOff && !isNaN(endMs) && Date.now() < endMs;
+  };
+  window.BLX_SALE = SALE;
+
+  var root = document.documentElement;
+  if (!SALE.active()) return;
+  root.classList.add("is-sale");
+
+  function pad(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  // "9d 04h 12m 09s", dropping the days once under a day.
+  function left(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(s / 86400);
+    var h = Math.floor((s % 86400) / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var sec = s % 60;
+    return (d > 0 ? d + "d " : "") + pad(h) + "h " + pad(m) + "m " + pad(sec) + "s";
+  }
+
+  var timer = null;
+  function tick() {
+    var ms = endMs - Date.now();
+    if (ms <= 0) {
+      clearInterval(timer);
+      root.classList.remove("is-sale");
+      // shop.js listens for this and goes back to standard prices.
+      try {
+        window.dispatchEvent(new CustomEvent("blx:sale-ended"));
+      } catch (e) {
+        /* very old browser: a reload shows standard prices */
+      }
+      return;
+    }
+    var t = left(ms);
+    // Queried every tick: the order panel is drawn by shop.js after load.
+    var nodes = document.querySelectorAll("[data-sale-countdown]");
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].textContent !== t) nodes[i].textContent = t;
+    }
+  }
+
+  function start() {
+    tick();
+    timer = setInterval(tick, 1000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();

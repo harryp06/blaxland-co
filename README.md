@@ -50,6 +50,15 @@ Wix is the authority on what is charged; the page prints what Wix sends and
 does no arithmetic on it, with one deliberate exception below. Shipping,
 bundle discounts and coupons are all set in the Wix dashboard, never here.
 
+**New Year sale (Dec 2026 to 10 Jan 2027).** `assets/js/sale.js` holds the
+sale: its Wix coupon (`NEWYEAR15`, 15% off, must exist in Wix with the same end
+date), its percent and its end time in Brisbane time. Until then every cart
+gets the coupon, prices show struck through (A$40 to A$34, A$60 to A$51, A$80
+to A$68, A$115 to A$97.75), a countdown runs to the one fixed end time, and
+the Omnisend popup isn't loaded. After it, the site goes back to standard
+prices and the popup by itself. The written end date also sits in index.html
+and faq.html (search "10 Jan"). `?sale=off` previews the after-sale page.
+
 **Welcome discount.** Visitors who sign up through the Omnisend popup (or
 arrive from the welcome email via `?code=BLX15LND`) get the Wix coupon set in
 `wix-config.js > welcome` applied to their cart automatically, and their email
