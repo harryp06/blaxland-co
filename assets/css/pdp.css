@@ -74,8 +74,9 @@ section { padding: 40px 18px; max-width: 1080px; margin: 0 auto; }
 .step h3 i { font-style: normal; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--lime); color: #000; font-size: 15px; }
 .hint, .small, .loading { color: var(--night-soft); font-size: 15px; }
 .small { font-size: 14px; margin-top: 12px; }
-.step.nudge { animation: nudge .6s ease 2; }
-@keyframes nudge { 50% { transform: translateX(6px); } }
+/* A soft highlight when the button brings them to a step. No shake, no red. */
+.step { border-radius: 14px; transition: box-shadow .4s ease, background-color .4s ease; }
+.step.glow { box-shadow: 0 0 0 2px var(--lime); background-color: #141414; }
 input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
 label { cursor: pointer; }
 .tag { position: absolute; top: -10px; left: 12px; background: var(--lime); color: #000; font: 700 12px/1 var(--body); padding: 5px 8px; border-radius: 999px; }
@@ -125,9 +126,9 @@ select { width: 100%; min-height: 48px; font: 16px var(--body); color: var(--nig
 .summary .total { font: 900 22px var(--head); padding-top: 8px; }
 .per { margin: 4px 0 14px; font-size: 14px; color: #444; }
 .coupon { font-size: 14px; font-weight: 600; }
-.why { margin: 8px 0 0; font-size: 14px; color: #444; min-height: 0; }
+.why { margin: 8px 0 0; font-size: 14px; color: #444; text-align: center; }
 .why:empty, .msg:empty { display: none; }
-.msg { margin-top: 10px; font-size: 14px; color: #a40e26; }
+.msg { margin-top: 10px; font-size: 14px; color: #333; }
 .assure { list-style: none; padding: 14px 0 0; margin: 14px 0 0; border-top: 1px solid #d6d3ca; display: grid; gap: 6px; font-size: 14px; color: #333; }
 .assure li::before { content: "✓ "; font-weight: 700; color: #000; }
 

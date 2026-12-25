@@ -301,12 +301,24 @@ const sizeAt = (i) => (state.mixSizes && state.sizes[i]) || state.size || null;
 const pairs = () => Array.from({ length: state.qty }, (_, i) => i);
 const ready = () => pairs().every((i) => liftAt(i) && sizeAt(i));
 
-function missing() {
+/* The next step, worded as an invitation, never a demand. The Checkout
+ * button carries it ("Next: your size") and stays live: pressing it simply
+ * takes them to that step. Harry, 25 Dec: nothing on this page should feel
+ * forced; the buyer should feel they are choosing freely. */
+function nextStep() {
   const noLift = pairs().find((i) => !liftAt(i));
-  if (noLift !== undefined) return state.mixLifts ? `Pick a lift for pair ${noLift + 1}` : "Pick your lift";
+  if (noLift !== undefined) {
+    return state.mixLifts
+      ? { label: `Next: lift for pair ${noLift + 1}`, note: `Whenever you're ready, choose a lift for pair ${noLift + 1} above.`, target: "#step-lift" }
+      : { label: "Next: your lift", note: "Whenever you're ready, choose the lift that suits your shoes above.", target: "#step-lift" };
+  }
   const noSize = pairs().find((i) => !sizeAt(i));
-  if (noSize !== undefined) return state.mixSizes && state.size ? `Pick a size for pair ${noSize + 1}` : "Pick your size";
-  return "";
+  if (noSize !== undefined) {
+    return state.mixSizes && state.size
+      ? { label: `Next: size for pair ${noSize + 1}`, note: `Add a size for pair ${noSize + 1} above and you're set.`, target: "#step-size" }
+      : { label: "Next: your size", note: "Add your size above and you're all set.", target: "#step-size" };
+  }
+  return null;
 }
 
 function cartVariantIds() {
@@ -368,9 +380,9 @@ async function fillCart() {
   const byCombo = new Map();
   pairs().forEach((i) => {
     const lift = liftAt(i);
-    if (!lift) throw new Error("Pick a lift for every pair.");
+    if (!lift) throw new Error("Choose a lift for every pair.");
     const size = sizeAt(i);
-    if (!size) throw new Error("Pick a size for every pair.");
+    if (!size) throw new Error("Choose a size for every pair.");
     const key = `${lift.choiceId}|${size.choiceId}`;
     const hit = byCombo.get(key);
     if (hit) hit.qty += 1;
@@ -569,8 +581,8 @@ function orderLines() {
   pairs().forEach((i) => {
     const l = liftAt(i), s = sizeAt(i);
     const lift = l ? liftOf(l) : null;
-    const name = lift ? `${lift.name} ${lift.inch}` : l ? l.label : "Lift to pick";
-    const size = s ? `AU ${sizeLabel(s.label)}` : "size to pick";
+    const name = lift ? `${lift.name} ${lift.inch}` : l ? l.label : "Lift to come";
+    const size = s ? `AU ${sizeLabel(s.label)}` : "size to come";
     const key = `${name}|${size}`;
     groups.set(key, { name, size, n: (groups.get(key)?.n || 0) + 1, done: Boolean(l && s) });
   });
@@ -594,12 +606,13 @@ function renderSummary() {
   coupon.hidden = !state.couponOn;
   if (state.couponOn && WELCOME) coupon.textContent = `Your ${WELCOME.percent}% welcome discount is on.`;
 
-  const why = missing();
+  const next = nextStep();
   for (const btn of $$("[data-buy]")) {
-    btn.setAttribute("aria-disabled", String(Boolean(why)));
-    btn.querySelector(".buy-label").textContent = why ? why : `Checkout · ${aud(total)}`;
+    btn.setAttribute("aria-disabled", "false");
+    btn.classList.toggle("is-next", Boolean(next));
+    btn.querySelector(".buy-label").textContent = next ? next.label : `Checkout · ${aud(total)}`;
   }
-  $("#buy-why").textContent = why ? "Your order is nearly ready. Finish the step above to check out." : "";
+  $("#buy-why").textContent = next ? next.note : "";
   $("#bar-sum").textContent = `${n} ${n === 1 ? "pair" : "pairs"} · ${aud(total)}`;
 }
 
@@ -633,14 +646,16 @@ async function onBuy(e) {
   const msg = $("#shop-msg");
   if (!state.product) return;
 
-  const why = missing();
-  if (why) {
-    // Take them to the step that is missing instead of doing nothing.
-    const target = !pairs().every((i) => liftAt(i)) ? "#step-lift" : "#step-size";
-    $(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    $(target)?.classList.add("nudge");
-    setTimeout(() => $(target)?.classList.remove("nudge"), 1200);
-    step("checkout_blocked");
+  const next = nextStep();
+  if (next) {
+    // Not a refusal: the button walks them to the next step and lights it up.
+    const t = $(next.target);
+    if (t) {
+      t.scrollIntoView({ behavior: "smooth", block: "start" });
+      t.classList.add("glow");
+      setTimeout(() => t.classList.toggle("glow", false), 1600);
+    }
+    step("guided_to_next_step");
     return;
   }
   msg.textContent = "";
