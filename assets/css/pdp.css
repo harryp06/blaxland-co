@@ -168,3 +168,15 @@ select { width: 100%; min-height: 48px; font: 16px var(--body); color: var(--nig
   .packs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .proof .ph-clip { max-width: 520px; }
 }
+
+/* New Year sale (assets/js/sale.js puts .is-sale on <html> while it runs). */
+html:not(.is-sale) .sale-only { display: none !important; }
+html.is-sale .nosale-only { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.salebar { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; padding: 9px 14px; background: var(--lime); color: #000; font: 700 14px/1.3 var(--body); text-align: center; }
+.salebar .count, [data-sale-countdown] { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.was { opacity: .55; font-weight: inherit; text-decoration-thickness: 2px; }
+.pack-price .was { font-size: 18px; }
+.summary .off { color: #0b0b0b; font-weight: 600; }
+.sale-ends { font-size: 13px; color: #444; margin: -6px 0 12px; }
+.summary dl div[hidden] { display: none; }

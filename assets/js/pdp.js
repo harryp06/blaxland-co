@@ -106,6 +106,25 @@ function saveWelcome(data) {
 }
 const welcomeActive = () => Boolean(WELCOME?.coupon && readWelcome()?.code);
 
+/* New Year sale (assets/js/sale.js), same rules as shop.js: while it runs its
+ * coupon goes on every cart and outranks the welcome code (Wix takes one
+ * coupon per cart, both are 15%). When it ends the page goes back to standard
+ * prices by itself. */
+const SALE = window.BLX_SALE || null;
+const saleActive = () => Boolean(SALE?.coupon && SALE.active?.());
+function activeDiscount() {
+  if (saleActive()) return { kind: "sale", coupon: SALE.coupon, percent: Number(SALE.percent) || 0 };
+  if (welcomeActive()) return { kind: "welcome", coupon: WELCOME.coupon, percent: Number(WELCOME.percent) || 0 };
+  return null;
+}
+/* A pack price less the active discount, to the cent (shop.js's sum). The
+ * page's estimate only; Wix's quote replaces the total once a cart exists. */
+function discounted(price) {
+  const d = activeDiscount();
+  if (price == null || !d || !(d.percent > 0)) return price;
+  return Math.round((price - Math.round(price * d.percent) / 100) * 100) / 100;
+}
+
 function captureWelcomeFromUrl() {
   if (!WELCOME?.coupon) return;
   const code = new URLSearchParams(location.search).get("code");
@@ -174,6 +193,7 @@ function aud(n, whole) {
 const packPrice = (n) => BUNDLES?.packs?.[n] ?? null;
 const shipFor = (n) => (n === 1 ? BUNDLES?.single?.shipping ?? 0 : 0);
 const packTotal = (n) => (packPrice(n) == null ? null : packPrice(n) + shipFor(n));
+const saleTotal = (n) => (packPrice(n) == null ? null : Math.round((discounted(packPrice(n)) + shipFor(n)) * 100) / 100);
 const singlePrice = () => packPrice(1);
 
 function money(v) {
@@ -410,9 +430,10 @@ async function fillCart() {
   try { await state.client.currentCart.deleteCurrentCart(); } catch { /* no cart yet */ }
   await state.client.currentCart.addToCurrentCart({ lineItems });
 
-  if (welcomeActive()) {
+  const disc = activeDiscount();
+  if (disc) {
     try {
-      await state.client.currentCart.updateCurrentCart({ couponCode: WELCOME.coupon });
+      await state.client.currentCart.updateCurrentCart({ couponCode: disc.coupon });
     } catch (err) {
       console.warn("[blaxland] welcome coupon not applied:", err?.details?.applicationError?.code || err);
     }
@@ -472,7 +493,9 @@ function renderPacks() {
   if (!box) return;
   const one = singlePrice();
   box.innerHTML = PACKS.filter((n) => packPrice(n) != null).map((n) => {
-    const price = packPrice(n);
+    const full = packPrice(n);
+    const price = discounted(full);
+    const onSale = saleActive() && price < full;
     const per = price / n;
     const save = one != null ? one * n - price : 0;
     const ship = n === 1 ? `+ ${aud(shipFor(1))} shipping` : "Free shipping";
@@ -481,7 +504,7 @@ function renderPacks() {
       <input type="radio" name="pairs" value="${n}"${n === state.qty ? " checked" : ""}>
       ${tag}
       <span class="pack-n">${n} ${n === 1 ? "pair" : "pairs"}</span>
-      <span class="pack-price">${aud(price, true)}</span>
+      <span class="pack-price">${onSale ? `<s class="was"><span class="sr">was </span>${aud(full, true)}</s> ` : ""}${aud(price, true)}</span>
       <span class="pack-per">${n === 1 ? "Single pair" : `${aud(per)} a pair`}</span>
       <span class="pack-ship">${ship}${save > 0 ? ` · save ${aud(save, true)}` : ""}</span>
     </label>`;
@@ -591,20 +614,28 @@ function orderLines() {
 
 function renderSummary() {
   const n = state.qty;
-  const price = packPrice(n);
+  const full = packPrice(n);
+  const price = discounted(full);
   const ship = shipFor(n);
-  const mirror = packTotal(n);
+  const mirror = saleTotal(n);
   const total = state.total ?? mirror;
+  const d = activeDiscount();
 
   $("#sum-lines").innerHTML = orderLines().map((g) =>
     `<li class="${g.done ? "" : "todo"}"><span class="qty">${g.n}×</span><span>${text(g.name)}</span><span class="sz">${text(g.size)}</span></li>`).join("");
-  $("#sum-insoles").textContent = aud(price);
+  $("#sum-insoles").textContent = aud(full);
+  const offRow = $("#sum-off-row");
+  offRow.hidden = !(d && full - price > 0.004);
+  if (!offRow.hidden) {
+    $("#sum-off-label").textContent = d.kind === "sale" ? `${SALE.name} (${d.percent}% off)` : `Welcome ${d.percent}% off`;
+    $("#sum-off").textContent = `−${aud(Math.round((full - price) * 100) / 100)}`;
+  }
   $("#sum-ship").textContent = ship ? aud(ship) : "Free";
   $("#sum-total").textContent = aud(total);
   $("#sum-per").textContent = n > 1 ? `Works out at ${aud(total / n)} a pair` : "Add a second pair and shipping is free";
   const coupon = $("#sum-coupon");
-  coupon.hidden = !state.couponOn;
-  if (state.couponOn && WELCOME) coupon.textContent = `Your ${WELCOME.percent}% welcome discount is on.`;
+  coupon.hidden = !state.couponOn || d?.kind === "sale";
+  if (!coupon.hidden && WELCOME) coupon.textContent = `Your ${WELCOME.percent}% welcome discount is on.`;
 
   const next = nextStep();
   for (const btn of $$("[data-buy]")) {
@@ -756,7 +787,7 @@ function wirePage() {
 
 function pickLiftFromUrl() {
   // Ads can link straight to a lift: /product/?lift=boost|air|max
-  const want = (new URLSearchParams(location.search).get("lift") || "").toLowerCase();
+  const want = (new URLSearchParams(location.search).get("lift") || location.hash.slice(1) || "").toLowerCase();
   const all = state.liftOpt.choices;
   const match = (l) => all.find((c) => liftOf(c) === l);
   return match(LIFTS[want]) || match(LIFTS.air) || null;
@@ -773,6 +804,13 @@ function fail(message) {
     btn.querySelector(".buy-label").textContent = "Store unavailable";
   }
 }
+
+window.addEventListener("blx:sale-ended", () => {
+  // Back to standard prices in place, with no reload.
+  state.total = null;
+  renderPacks();
+  if (state.product) refresh();
+});
 
 (async function init() {
   captureWelcomeFromUrl();

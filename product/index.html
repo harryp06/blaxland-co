@@ -14,8 +14,14 @@
     <link rel="stylesheet" href="../assets/css/pdp.css?v=20261226a" />
     <!-- Meta Pixel + GA4, unchanged: assets/js/tracking.js -->
     <script src="../assets/js/tracking.js"></script>
+    <!-- New Year sale: end time, countdown, sale class. Before paint. -->
+    <script src="../assets/js/sale.js?v=20261224a"></script>
   </head>
   <body>
+    <div class="salebar sale-only">
+      <span>New Year sale: 15% off every pack</span>
+      <span class="count">Ends in <span data-sale-countdown></span><span class="sr">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
+    </div>
     <header class="top">
       <a class="mark" href="../">BLAXLAND AIR</a>
       <span class="top-note">Free shipping on 2+ pairs</span>
@@ -33,7 +39,8 @@
           <p class="lede">An air-cushion insole that sits hidden inside your shoe, in 0.5", 0.78" or 1.15" of lift.</p>
           <a class="btn" id="hero-cta" href="#order">Choose your lift</a>
           <ul class="ticks">
-            <li>From $30 a pair</li>
+            <li class="nosale-only">From $30 a pair</li>
+            <li class="sale-only">From <s class="was">$30</s> $25.50 a pair</li>
             <li>Free shipping on 2+</li>
             <li>30-day returns</li>
           </ul>
@@ -95,11 +102,13 @@
           <ul class="sum-lines" id="sum-lines"></ul>
           <dl>
             <div><dt>Insoles</dt><dd id="sum-insoles"></dd></div>
+            <div id="sum-off-row" class="off" hidden><dt id="sum-off-label"></dt><dd id="sum-off"></dd></div>
             <div><dt>Shipping</dt><dd id="sum-ship"></dd></div>
             <div class="total"><dt>Total</dt><dd id="sum-total"></dd></div>
           </dl>
           <p class="per" id="sum-per"></p>
           <p class="coupon" id="sum-coupon" hidden></p>
+          <p class="sale-ends sale-only">Sale price until Sun 10 Jan, 11:59 pm AEST (<span data-sale-countdown></span> left).</p>
           <button type="button" class="btn btn-block" id="summary-buy" data-buy aria-disabled="true"><span class="buy-label">Loading…</span></button>
           <p class="why" id="buy-why"></p>
           <p class="msg" id="shop-msg" role="alert"></p>
