@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BLAXLAND AIR · Walk in taller</title>
+    <meta name="description" content="Hidden height insoles in 0.5&quot;, 0.78&quot; and 1.15&quot; lifts. Australian men’s sizes 2.5–10. Free shipping in Australia on 2+ pairs. 30-day returns." />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B0B0B'/><text x='16' y='24' font-family='Helvetica,Arial,sans-serif' font-size='21' font-weight='bold' fill='%23D8FF00' text-anchor='middle'>B</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/css/pdp.css?v=20261228a" />
+    <!-- Meta Pixel + GA4, unchanged: assets/js/tracking.js -->
+    <script src="../assets/js/tracking.js"></script>
+    <!-- New Year sale: end time, countdown, sale class. Before paint. -->
+    <script src="../assets/js/sale.js?v=20261224a"></script>
+  </head>
+  <!-- Version B, "the story": the result first, then the proof, then the
+       insole as the how, then the order as "How much taller?". Same store,
+       checkout and events as product/ (version A); only the order and words
+       differ, so the two can be tested against each other. -->
+  <body data-variant="story-1">
+    <div class="salebar sale-only">
+      <span>New Year sale: 15% off every pack</span>
+      <span class="count">Ends in <span data-sale-countdown></span><span class="sr">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
+    </div>
+    <header class="top">
+      <a class="mark" href="../">BLAXLAND AIR</a>
+      <span class="top-note">Free shipping on 2+ pairs</span>
+    </header>
+
+    <main>
+      <!-- 1. The moment -->
+      <section class="hero" data-step="moment">
+        <div class="ph ph-hero">
+          <b>The moment</b>
+          <span>Photo: you next to a mate, standing taller.</span>
+        </div>
+        <div class="hero-copy">
+          <h1>Walk in taller.</h1>
+          <p class="lede">Same you, same shoes. Nobody can tell how.</p>
+          <a class="btn" id="hero-cta" href="#order">How much taller?</a>
+          <ul class="ticks">
+            <li>Hidden in your shoe</li>
+            <li>30-day returns</li>
+            <li>Free shipping on 2+</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- 2. The proof -->
+      <section class="subtle" data-step="proof">
+        <h2>Same shoes. Taller you.</h2>
+        <div class="ph ph-clip">
+          <b>Height proof</b>
+          <span>Photo: before and after against a wall or tape. You, same shoes.</span>
+        </div>
+        <p class="small-dark">Nothing shows from the outside. No thick soles, no different shoes.</p>
+      </section>
+
+      <!-- 3. The how -->
+      <section class="how" data-step="how">
+        <h2>The how: a hidden insole.</h2>
+        <p>Your shoe's insole comes out and a BLAXLAND AIR goes in. Lightweight EVA foam with an air cushion, and it stops at 1.15", so your shoes still fit.</p>
+        <div class="ph ph-clip">
+          <b>Clip: going into shoes</b>
+          <span>Video: standard insole out, BLAXLAND AIR in, shoe back on.</span>
+        </div>
+      </section>
+
+      <!-- 4. The choice -->
+      <section class="order" id="order" data-step="order">
+        <h2>Choose your height</h2>
+
+        <div class="step" id="step-lift">
+          <h3><i>1</i> How much taller?</h3>
+          <p class="hint">Pick the lift that suits the shoes you wear most. One for every pair, or mix them.</p>
+          <div class="lifts" id="lifts"><p class="loading">Loading lifts…</p></div>
+          <p class="small">The lift is the insole's thickness. Some of it is taken up by your foot and your shoe, and how much varies.</p>
+          <div class="mix" id="mix-lifts" hidden>
+            <button type="button" class="link" id="mix-lifts-btn" aria-expanded="false">Mix lifts across pairs</button>
+          </div>
+          <div class="rows" id="lift-rows" hidden></div>
+        </div>
+
+        <div class="step" id="step-size">
+          <h3><i>2</i> Your size</h3>
+          <p class="hint">Australian men's sizes. Between two? The larger one trims down at the toe.</p>
+          <div class="sizes" id="sizes"><p class="loading">Loading sizes…</p></div>
+          <p class="small">Sizes go up to AU 10 for now. Women's sizes: about 2 sizes down.</p>
+          <div class="mix" id="mix-sizes" hidden>
+            <button type="button" class="link" id="mix-sizes-btn" aria-expanded="false">Different size for a pair?</button>
+          </div>
+          <div class="rows" id="size-rows" hidden></div>
+        </div>
+
+        <div class="step" id="step-pairs">
+          <h3><i>3</i> How many pairs?</h3>
+          <p class="hint">One for each pair of shoes you'd like to be taller in.</p>
+          <div class="packs" id="packs"></div>
+        </div>
+
+        <aside class="summary" id="summary" aria-live="polite">
+          <h3>Inside your order</h3>
+          <ul class="sum-lines" id="sum-lines"></ul>
+          <dl>
+            <div><dt>Insoles</dt><dd id="sum-insoles"></dd></div>
+            <div id="sum-off-row" class="off" hidden><dt id="sum-off-label"></dt><dd id="sum-off"></dd></div>
+            <div><dt>Shipping</dt><dd id="sum-ship"></dd></div>
+            <div class="total"><dt>Total</dt><dd id="sum-total"></dd></div>
+          </dl>
+          <p class="per" id="sum-per"></p>
+          <p class="coupon" id="sum-coupon" hidden></p>
+          <p class="sale-ends sale-only">Sale price until Sun 10 Jan, 11:59 pm AEST (<span data-sale-countdown></span> left).</p>
+          <button type="button" class="btn btn-block" id="summary-buy" data-buy aria-disabled="true"><span class="buy-label">Loading…</span></button>
+          <ul class="assure assure-tight">
+            <li>Change your mind? Send them back within 30 days of delivery.</li>
+            <li>Arrives in 5 to 10 business days, tracking emailed when it ships.</li>
+          </ul>
+          <p class="why" id="buy-why"></p>
+          <p class="msg" id="shop-msg" role="alert"></p>
+          <p class="pay-note">You pay on our secure Wix checkout. Australia only.</p>
+        </aside>
+      </section>
+
+      <!-- 5. More proof, then questions -->
+      <section class="proof" data-step="looks">
+        <h2>What it looks like on.</h2>
+        <div class="ph-pair">
+          <div class="ph ph-sq"><b>Side view: sneakers</b><span>Photo: Boost in low-tops, standing.</span></div>
+          <div class="ph ph-sq"><b>Side view: boots</b><span>Photo: Max in boots, standing.</span></div>
+        </div>
+      </section>
+
+      <section class="faq" data-step="faq">
+        <h2>Questions</h2>
+        <details>
+          <summary>Will people notice?</summary>
+          <p>No part of it sits outside the shoe, and nothing changes about the outside of a shoe you already own. The thing to get right is matching the lift to the shoe.</p>
+        </details>
+        <details>
+          <summary>Which lift should I get?</summary>
+          <p>Boost (0.5") goes in anything, down to low canvas sneakers. Air (0.78") fits boots, dress shoes and most sneakers. Max (1.15") wants a shoe that holds your ankle, like a boot or a high-top.</p>
+        </details>
+        <details>
+          <summary>Will they fit my shoes?</summary>
+          <p>Your old insole comes out first, so you only lose the difference in thickness, not the whole lift.</p>
+        </details>
+        <details>
+          <summary>Which size do I pick?</summary>
+          <p>Five bands in Australian men's sizes: 2.5–3.5, 4–5.5, 6–7, 7.5–8 and 8.5–10. Between two bands, take the larger one; the insole trims down at the toe but can't be made bigger.</p>
+        </details>
+        <details>
+          <summary>How long does shipping take?</summary>
+          <p>We ship within Australia only. It's $9.95 for one pair and free for two or more. Delivery takes 5 to 10 business days from the day you order, and we email your tracking link when it ships.</p>
+        </details>
+        <details>
+          <summary>Can I return them?</summary>
+          <p>Yes, within 30 days of delivery. Email support@blaxland.co and we'll send the return address. You pay the return postage and we refund you once it arrives. Your rights under the Australian Consumer Law always apply.</p>
+        </details>
+      </section>
+
+      <section class="last">
+        <h2>Ready to walk in taller?</h2>
+        <a class="btn" href="#order">Choose your height</a>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <a href="../faq.html">FAQ</a>
+      <a href="../policies.html">Shipping &amp; returns</a>
+      <span>support@blaxland.co</span>
+      <small>© 2026 BLAXLAND AIR. Prices in AUD.</small>
+    </footer>
+
+    <div class="bar" id="bar" hidden>
+      <span id="bar-sum"></span>
+      <button type="button" class="btn" data-buy aria-disabled="true"><span class="buy-label">Loading…</span></button>
+    </div>
+
+    <script src="../assets/js/wix-config.js"></script>
+    <script type="module" src="../assets/js/pdp.js?v=20261228a"></script>
+  </body>
+</html>

@@ -85,7 +85,7 @@ function step(name) {
   stepsSent.add(name);
   try {
     if (typeof window.gtag === "function") {
-      window.gtag("event", "pdp_step", { step: name, page_variant: "rebuild-1" });
+      window.gtag("event", "pdp_step", { step: name, page_variant: document.body.dataset.variant || "rebuild-1" });
     }
   } catch { /* never let tracking break the page */ }
 }

@@ -180,3 +180,10 @@ html.is-sale .nosale-only { display: none !important; }
 .summary .off { color: #0b0b0b; font-weight: 600; }
 .sale-ends { font-size: 13px; color: #444; margin: -6px 0 12px; }
 .summary dl div[hidden] { display: none; }
+
+/* Version B (product-story/) */
+.small-dark { color: var(--soft); font-size: 15px; margin-top: 14px; }
+.how { border-top: 1px solid var(--line); }
+.how > p { font-size: 18px; max-width: 46ch; }
+.assure-tight { border-top: 0; margin-top: 10px; padding-top: 0; }
+.pay-note { margin: 12px 0 0; font-size: 13px; color: #555; text-align: center; }
