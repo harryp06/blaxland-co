@@ -44,7 +44,8 @@
     function (e) {
       var a = e.target.closest && e.target.closest("a[href]");
       if (!a) return;
-      var panel = a.closest(".hero-panel");
+      // Hero panels and the fit guide's buttons carry their lift.
+      var panel = a.closest(".hero-panel, [data-lift]");
       var href = a.getAttribute("href");
       if (!panel && HASHES.indexOf(href) === -1) return;
       e.preventDefault();
