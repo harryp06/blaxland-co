@@ -187,15 +187,15 @@
             .fit2-badge { position: absolute; left: .75rem; bottom: .75rem; padding: .45rem .75rem; border-radius: 999px; background: var(--lime); color: #000; font: 600 .95rem/1 var(--font-body); }
             .fit2-badge strong { font: 400 1.5rem/1 var(--font-display); margin-right: .25rem; }
             .fit2-gauge { position: absolute; right: .9rem; top: 12%; bottom: 12%; width: .55rem; border-radius: 999px; background: rgba(255,255,255,.28); overflow: hidden; }
-            .fit2-gauge span { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--lift) * 100%); background: var(--lime); border-radius: 999px; transform-origin: bottom; }
-            .fit2-panel.is-on .fit2-gauge span { animation: fit2-rise .9s var(--ease-slide) both; }
-            @keyframes fit2-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+            /* The bar moves from where it was to the new lift, up or down,
+               never from the bottom (Harry, 29 Dec). JS sets the height. */
+            .fit2-gauge span { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--lift) * 100%); background: var(--lime); border-radius: 999px; transition: height .6s var(--ease-slide); }
             .fit2-line { margin: 0; font-size: 1.15rem; font-weight: 600; }
             .fit2-result { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; aspect-ratio: 16 / 9; padding: 1rem; text-align: center; background: #fff; color: #111; border: 2px dashed #b5b5b5; border-radius: 1rem; }
             .fit2-result b { font: 400 1.4rem/1 var(--font-display); letter-spacing: .02em; }
             .fit2-result span { font-size: .95rem; color: #555; max-width: 30ch; }
             .fit2.js .fit2-panel:not(.is-on) { display: none; }
-            @media (prefers-reduced-motion: reduce) { .fit2-panel.is-on .fit2-gauge span { animation: none; } }
+            @media (prefers-reduced-motion: reduce) { .fit2-gauge span { transition: none; } }
           </style>
           <h2 class="qa-h2">Which shoes do you wear most?</h2>
 
@@ -277,7 +277,11 @@
               const fit = document.getElementById("fit");
               const tabs = [...fit.querySelectorAll(".fit2-tabs [data-fit]")];
               const panels = [...fit.querySelectorAll(".fit2-panel")];
+              const liftOf = (p) => Number(p.style.getPropertyValue("--lift")) || 0;
+              let level = null; // the bar's height now, 0 to 1
               const show = (key, focus) => {
+                const next = panels.find((p) => p.dataset.fit === key);
+                const from = level;
                 tabs.forEach((t) => {
                   const on = t.dataset.fit === key;
                   t.setAttribute("aria-selected", String(on));
@@ -285,6 +289,16 @@
                   if (on && focus) t.focus();
                 });
                 panels.forEach((p) => p.classList.toggle("is-on", p.dataset.fit === key));
+                const bar = next && next.querySelector(".fit2-gauge span");
+                if (bar && from !== null) {
+                  // Start the new panel's bar where the old one stood, then move.
+                  bar.style.transition = "none";
+                  bar.style.height = from * 100 + "%";
+                  void bar.offsetHeight;
+                  bar.style.transition = "";
+                  requestAnimationFrame(() => { bar.style.height = liftOf(next) * 100 + "%"; });
+                }
+                if (next) level = liftOf(next);
                 try { window.gtag && window.gtag("event", "fit_guide", { shoe: key }); } catch (e) {}
               };
               fit.classList.add("js");
@@ -298,6 +312,7 @@
               // Start on Air (the silver sneaker), without counting it as a tap.
               tabs.forEach((t) => { const on = t.dataset.fit === "air"; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
               panels.forEach((p) => p.classList.toggle("is-on", p.dataset.fit === "air"));
+              level = liftOf(panels.find((p) => p.dataset.fit === "air"));
             }
           </script>
         </div>
@@ -317,20 +332,8 @@
               of them.
               <strong>From <span class="nosale-only">$40</span><span class="sale-only">$34</span></strong> a pair.
             </p>
-            <p class="versus-note nosale-only">
-              One pair $40 + $9.95 shipping &middot; two $60 &middot; three $80 &middot; five
-              $115. Free shipping on two or more. Prices in AUD, no GST.
-            </p>
             <!-- Sale prices = pack price less 15%, to the cent, the same sums
                  Wix does with the NEWYEAR15 coupon. Shipping isn't discounted. -->
-            <p class="versus-note sale-only">
-              New Year sale, 15% off until Sun 10 Jan, 11:59 pm AEST:
-              one pair <s class="price-was">$40</s> $34 + $9.95 shipping &middot;
-              two <s class="price-was">$60</s> $51 &middot;
-              three <s class="price-was">$80</s> $68 &middot;
-              five <s class="price-was">$115</s> $97.75.
-              Free shipping on two or more. Prices in AUD, no GST.
-            </p>
             <a class="btn btn-block" href="#lift">Choose your lift</a>
           </div>
         </div>
