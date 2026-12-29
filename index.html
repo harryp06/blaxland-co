@@ -33,11 +33,11 @@
       href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261224a" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261229c" />
     <!-- Meta Pixel + Google Analytics 4: assets/js/tracking.js -->
     <script src="assets/js/tracking.js"></script>
     <!-- New Year sale: end time, countdown, sale prices. Before paint. -->
-    <script src="assets/js/sale.js?v=20261229b"></script>
+    <script src="assets/js/sale.js?v=20261229c"></script>
   </head>
 
   <body>
@@ -201,15 +201,15 @@
 
           <div class="fit2-tabs" role="tablist" aria-label="Shoe type">
             <button type="button" role="tab" id="fit2-tab-boost" aria-controls="fit2-boost" aria-selected="false" data-fit="boost">
-              <img src="assets/img/vans-boost-side-480.webp" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/vans-boost-side-480.webp" alt="" decoding="async">
               <span>Low-tops</span>
             </button>
             <button type="button" role="tab" id="fit2-tab-air" aria-controls="fit2-air" aria-selected="true" data-fit="air">
-              <img src="assets/img/silver-sneaker-air-480.webp" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/silver-sneaker-air-480.webp" alt="" decoding="async">
               <span>Sneakers</span>
             </button>
             <button type="button" role="tab" id="fit2-tab-max" aria-controls="fit2-max" aria-selected="false" data-fit="max">
-              <img src="assets/img/chelsea-max-480.webp" alt="" loading="lazy" decoding="async">
+              <img src="assets/img/chelsea-max-480.webp" alt="" decoding="async">
               <span>Boots</span>
             </button>
           </div>
@@ -220,7 +220,7 @@
                    srcset="assets/img/vans-boost-side-480.webp 480w, assets/img/vans-boost-side-768.webp 768w, assets/img/vans-boost-side-1200.webp 1200w"
                    sizes="(min-width: 46rem) 40rem, 100vw"
                    alt="A 0.5 inch Boost insole in a black low-top canvas sneaker, its lime green heel showing above the collar."
-                   loading="lazy" decoding="async">
+                   decoding="async">
               <span class="fit2-gauge" aria-hidden="true"><span></span></span>
               <figcaption class="fit2-badge"><strong>0.5"</strong> Boost lift</figcaption>
             </figure>
@@ -234,7 +234,7 @@
                    srcset="assets/img/silver-sneaker-air-480.webp 480w, assets/img/silver-sneaker-air-768.webp 768w, assets/img/silver-sneaker-air-1200.webp 1200w"
                    sizes="(min-width: 46rem) 40rem, 100vw"
                    alt="A 0.78 inch Air insole sitting in the heel of a silver and white running sneaker, its lime green heel sticking out the back."
-                   loading="lazy" decoding="async">
+                   decoding="async">
               <span class="fit2-gauge" aria-hidden="true"><span></span></span>
               <figcaption class="fit2-badge"><strong>0.78"</strong> Air lift</figcaption>
             </figure>
@@ -248,7 +248,7 @@
                    srcset="assets/img/chelsea-max-480.webp 480w, assets/img/chelsea-max-768.webp 768w, assets/img/chelsea-max-1200.webp 1200w"
                    sizes="(min-width: 46rem) 40rem, 100vw"
                    alt="A 1.15 inch Max insole in a black leather Chelsea boot, its lime green heel sticking out the back."
-                   loading="lazy" decoding="async">
+                   decoding="async">
               <span class="fit2-gauge" aria-hidden="true"><span></span></span>
               <figcaption class="fit2-badge"><strong>1.15"</strong> Max lift</figcaption>
             </figure>
@@ -264,6 +264,11 @@
             {
               const fit = document.getElementById("fit");
               const tabs = [...fit.querySelectorAll(".fit2-tabs [data-fit]")];
+              // Every shoe photo is fetched with the page (none lazy) and decoded
+              // after load, so switching tabs never shows a blank box.
+              window.addEventListener("load", () => {
+                fit.querySelectorAll(".fit2-shot img").forEach((img) => img.decode && img.decode().catch(() => {}));
+              });
               const panels = [...fit.querySelectorAll(".fit2-panel")];
               const liftOf = (p) => Number(p.style.getPropertyValue("--lift")) || 0;
               let level = null; // the bar's height now, 0 to 1

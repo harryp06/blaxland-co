@@ -88,9 +88,31 @@
     }
   }
 
+  // Keeps the countdown row of the sale bar and the black nav under it pinned
+  // to the top while the page scrolls (Harry, 29 Dec 2026). The "New Year
+  // sale: 15% off" line scrolls away; the row below it stays. CSS in site.css
+  // reads the two numbers set here: how far the bar slides up before it
+  // sticks, and how tall the pinned part is (the nav sticks right under it).
+  function pin() {
+    var bar = document.querySelector(".announce-sale");
+    var count = bar && bar.querySelector(".announce-count");
+    if (!bar || !count || !root.classList.contains("is-sale")) return;
+    var padTop = parseFloat(getComputedStyle(bar).paddingTop) || 0;
+    var shift = Math.max(0, count.getBoundingClientRect().top - bar.getBoundingClientRect().top - padTop);
+    var pinned = bar.offsetHeight - shift;
+    var nav = document.querySelector(".nav");
+    root.style.setProperty("--sale-shift", shift + "px");
+    root.style.setProperty("--sale-pinned", pinned + "px");
+    root.style.setProperty("--top-pinned", pinned + (nav ? nav.offsetHeight : 0) + "px");
+  }
+
   function start() {
     tick();
     timer = setInterval(tick, 1000);
+    pin();
+    window.addEventListener("resize", pin);
+    window.addEventListener("load", pin);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(pin);
   }
 
   if (document.readyState === "loading") {
