@@ -1,0 +1,26 @@
+/* Sale bar flip clock and offer line, shared by the product pages.
+   Same look as the home page's sale bar (index.html keeps its own inline
+   copy). Counts to window.BLX_SALE.endMs from sale.js. */
+
+      /* The offer itself, made to stand out (Harry, 29 Dec): larger and
+         bolder. No pill on "15% off" (his call). */
+      .sale-hl { font-size: .9rem; font-weight: 800; letter-spacing: .06em; }
+      .sale-hl b { font-weight: 900; }
+      @media (max-width: 420px) { .sale-hl { font-size: .82rem; letter-spacing: .03em; } }
+      .flip { display: inline-flex; gap: .35rem; vertical-align: middle; margin-left: .35rem; }
+      .flip-u { display: inline-flex; align-items: flex-end; gap: 2px; }
+      .flip-u small { margin-left: 2px; font-size: .6rem; letter-spacing: .06em; }
+      .flip-d { --h: 1.55em; position: relative; display: inline-block; width: 1.15em; height: var(--h); perspective: 14em; font: 400 1.05rem/1 "Anton", Impact, "Arial Narrow", sans-serif; letter-spacing: 0; font-variant-numeric: tabular-nums; background: #0b0b0b; border-radius: 4px; }
+      .flip-d > span { position: absolute; left: 0; right: 0; height: calc(50% + .5px); overflow: hidden; background: #0b0b0b; color: #d8ff00; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+      .flip-d i { display: block; height: var(--h); line-height: var(--h); text-align: center; font-style: normal; }
+      .flip-d .t, .flip-d .ft { top: 0; border-radius: 4px 4px 0 0; }
+      .flip-d .b, .flip-d .fb { bottom: 0; border-radius: 0 0 4px 4px; }
+      .flip-d .b i, .flip-d .fb i { transform: translateY(-50%); }
+      .flip-d .ft { transform-origin: 50% 100%; z-index: 2; }
+      .flip-d .fb { transform-origin: 50% 0; transform: rotateX(90deg); z-index: 2; }
+      .flip-d.go .ft { animation: flip-top .28s cubic-bezier(.45, 0, .85, .4) forwards; }
+      .flip-d.go .fb { animation: flip-bot .32s cubic-bezier(.15, .6, .35, 1) .28s forwards; }
+      @keyframes flip-top { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+      @keyframes flip-bot { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+      @media (prefers-reduced-motion: reduce) { .flip-d .ft, .flip-d .fb { display: none; } }
+    

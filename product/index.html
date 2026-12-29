@@ -10,8 +10,9 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B0B0B'/><text x='16' y='24' font-family='Helvetica,Arial,sans-serif' font-size='21' font-weight='bold' fill='%23D8FF00' text-anchor='middle'>B</text></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/css/pdp.css?v=20261226a" />
+    <link rel="stylesheet" href="../assets/css/flip.css?v=20261229a" />
     <!-- Meta Pixel + GA4, unchanged: assets/js/tracking.js -->
     <script src="../assets/js/tracking.js"></script>
     <!-- New Year sale: end time, countdown, sale class. Before paint. -->
@@ -19,8 +20,8 @@
   </head>
   <body>
     <div class="salebar sale-only">
-      <span>New Year sale: 15% off every pack</span>
-      <span class="count">Ends in <span data-sale-countdown></span><span class="sr">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
+      <span class="sale-hl">New Year sale: <b>15% off</b> every pack</span>
+      <span class="count">Ends in <span class="flip" data-flip aria-hidden="true"><span class="flip-u" data-u="d"><span class="flip-d"></span><span class="flip-d"></span><small>days</small></span><span class="flip-u" data-u="h"><span class="flip-d"></span><span class="flip-d"></span><small>hrs</small></span><span class="flip-u" data-u="m"><span class="flip-d"></span><span class="flip-d"></span><small>min</small></span><span class="flip-u" data-u="s"><span class="flip-d"></span><span class="flip-d"></span><small>sec</small></span></span><span class="sr">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
     </div>
     <header class="top">
       <a class="mark" href="../">BLAXLAND AIR</a>
@@ -182,6 +183,7 @@
       <button type="button" class="btn" data-buy aria-disabled="true"><span class="buy-label">Loading…</span></button>
     </div>
 
+    <script src="../assets/js/flip.js?v=20261229a"></script>
     <script src="../assets/js/wix-config.js"></script>
     <script type="module" src="../assets/js/pdp.js?v=20261226a"></script>
   </body>
