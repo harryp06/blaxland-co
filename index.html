@@ -33,15 +33,16 @@
       href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261229c" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261229d" />
     <!-- Meta Pixel + Google Analytics 4: assets/js/tracking.js -->
     <script src="assets/js/tracking.js"></script>
     <!-- New Year sale: end time, countdown, sale prices. Before paint. -->
-    <script src="assets/js/sale.js?v=20261229c"></script>
+    <script src="assets/js/sale.js?v=20261229d"></script>
   </head>
 
   <body>
     <div class="home-view" id="home">
+    <div class="topbar">
     <!-- New Year sale bar (assets/js/sale.js). The countdown runs to the one
          fixed end time for everyone. Without JS, or after the sale, the
          standard bar shows instead. -->
@@ -63,6 +64,7 @@
         <a class="btn btn-ghost" href="#lift">Order</a>
       </div>
     </header>
+    </div>
 
     <main>
       <!-- HERO -->
@@ -475,6 +477,13 @@
       @keyframes flip-top { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
       @keyframes flip-bot { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
       @media (prefers-reduced-motion: reduce) { .flip-d .ft, .flip-d .fb { display: none; } }
+      /* Narrow phones (down to 320px): the countdown shrinks to fit one row. */
+      @media (max-width: 420px) {
+        .announce-sale { padding-left: .5rem; padding-right: .5rem; }
+        .flip { gap: .25rem; margin-left: .25rem; }
+        .flip-d { font-size: clamp(.78rem, 3.7vw, 1.05rem); }
+        .flip-u small { font-size: .55rem; }
+      }
     </style>
     <script>
       {

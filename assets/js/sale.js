@@ -85,22 +85,28 @@
     }
   }
 
-  // Keeps the countdown row of the sale bar and the black nav under it pinned
-  // to the top while the page scrolls (Harry, 29 Dec 2026). The "New Year
-  // sale: 15% off" line scrolls away; the row below it stays. CSS in site.css
-  // reads the two numbers set here: how far the bar slides up before it
-  // sticks, and how tall the pinned part is (the nav sticks right under it).
+  // Pinned top (Harry, 29 Dec 2026). The sale bar and the black nav sit in one
+  // sticky block (.topbar), so nothing can ever show between them. When the
+  // countdown has wrapped onto its own row, the block slides up by exactly the
+  // height of the "New Year sale" line before it sticks, so that line is
+  // either fully on screen or fully gone, never half. If the countdown shares
+  // a row with it (wide screens), or this script fails, nothing slides and the
+  // whole bar stays pinned. CSS in site.css reads --sale-shift.
   function pin() {
-    var bar = document.querySelector(".announce-sale");
+    var top = document.querySelector(".topbar");
+    var bar = top && top.querySelector(".announce-sale");
+    var line = bar && bar.firstElementChild;
     var count = bar && bar.querySelector(".announce-count");
-    if (!bar || !count || !root.classList.contains("is-sale")) return;
-    var padTop = parseFloat(getComputedStyle(bar).paddingTop) || 0;
-    var shift = Math.max(0, count.getBoundingClientRect().top - bar.getBoundingClientRect().top - padTop);
-    var pinned = bar.offsetHeight - shift;
-    var nav = document.querySelector(".nav");
+    if (!top || !line || !count || line === count) return;
+    root.classList.remove("sale-wrapped");
+    var ownRow = count.getBoundingClientRect().top >= line.getBoundingClientRect().bottom - 1;
+    // Breathing room above the countdown only when it sits on its own row.
+    if (ownRow) root.classList.add("sale-wrapped");
+    var shift = ownRow
+      ? Math.ceil(line.getBoundingClientRect().bottom - bar.getBoundingClientRect().top)
+      : 0;
     root.style.setProperty("--sale-shift", shift + "px");
-    root.style.setProperty("--sale-pinned", pinned + "px");
-    root.style.setProperty("--top-pinned", pinned + (nav ? nav.offsetHeight : 0) + "px");
+    root.style.setProperty("--top-pinned", Math.ceil(top.offsetHeight - shift) + "px");
   }
 
   function start() {
@@ -108,6 +114,7 @@
     timer = setInterval(tick, 1000);
     pin();
     window.addEventListener("resize", pin);
+    window.addEventListener("orientationchange", pin);
     window.addEventListener("load", pin);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(pin);
   }
