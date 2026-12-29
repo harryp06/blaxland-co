@@ -46,7 +46,7 @@
          fixed end time for everyone. Without JS, or after the sale, the
          standard bar shows instead. -->
     <div class="announce announce-sale sale-only">
-      <span>New Year sale: 15% off every pack</span>
+      <span class="sale-hl">New Year sale: <b>15% off</b> every pack</span>
       <span class="announce-count">Ends in <span class="flip" data-flip aria-hidden="true"><span class="flip-u" data-u="d"><span class="flip-d"></span><span class="flip-d"></span><small>days</small></span><span class="flip-u" data-u="h"><span class="flip-d"></span><span class="flip-d"></span><small>hrs</small></span><span class="flip-u" data-u="m"><span class="flip-d"></span><span class="flip-d"></span><small>min</small></span><span class="flip-u" data-u="s"><span class="flip-d"></span><span class="flip-d"></span><small>sec</small></span></span><span class="sr-only">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
     </div>
     <div class="announce nosale-only">Free shipping in Australia on 2+ pairs</div>
@@ -461,6 +461,12 @@
          and only digits that change move. Hidden from screen readers, which
          read the end date written beside it instead. -->
     <style>
+      /* The offer itself, made to stand out (Harry, 29 Dec): larger and
+         bolder, with "15% off" on a black pill like the clock tiles (lime on
+         the lime bar would vanish). */
+      .sale-hl { font-size: .9rem; font-weight: 800; letter-spacing: .06em; }
+      .sale-hl b { display: inline-block; margin: 0 .15em; padding: .2em .55em; border-radius: 999px; background: #0b0b0b; color: #d8ff00; font-weight: 800; }
+      @media (max-width: 420px) { .sale-hl { font-size: .82rem; letter-spacing: .03em; } }
       .flip { display: inline-flex; gap: .35rem; vertical-align: middle; margin-left: .35rem; }
       .flip-u { display: inline-flex; align-items: flex-end; gap: 2px; }
       .flip-u small { margin-left: 2px; font-size: .6rem; letter-spacing: .06em; }
