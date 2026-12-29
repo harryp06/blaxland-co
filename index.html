@@ -356,7 +356,7 @@
 
             <div class="qa-item">
               <h3>Are they comfortable?</h3>
-              <p>Yes. Soft EVA foam, and we've worn them all day.</p>
+              <p>Absolutely. BLAXLAND AIR was designed for height, but we built them to be worn all day, so they don't hurt your feet.</p>
             </div>
           </div>
         </div>
@@ -453,34 +453,63 @@
 
 
     <!-- Flip clock for the sale bar (Harry, 29 Dec). Counts to the same fixed
-         end time as sale.js (window.BLX_SALE.endMs). Hidden from screen
-         readers, which read the end date written beside it instead. -->
+         end time as sale.js (window.BLX_SALE.endMs). Each digit is a split
+         card: the top half folds down, then the bottom half lands, eased,
+         and only digits that change move. Hidden from screen readers, which
+         read the end date written beside it instead. -->
     <style>
       .flip { display: inline-flex; gap: .35rem; vertical-align: middle; margin-left: .35rem; }
       .flip-u { display: inline-flex; align-items: flex-end; gap: 2px; }
       .flip-u small { margin-left: 2px; font-size: .6rem; letter-spacing: .06em; }
-      .flip-d { position: relative; display: inline-grid; place-items: center; width: 1.15em; height: 1.55em; border-radius: 4px; background: #0b0b0b; color: #d8ff00; font: 400 1.05rem/1 var(--font-display); letter-spacing: 0; font-variant-numeric: tabular-nums; perspective: 200px; }
-      .flip-d::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(216, 255, 0, .35); }
-      .flip-d.go { animation: flip-go .45s ease-in-out; }
-      @keyframes flip-go { 0% { transform: rotateX(0); } 50% { transform: rotateX(-90deg); } 100% { transform: rotateX(0); } }
-      @media (prefers-reduced-motion: reduce) { .flip-d.go { animation: none; } }
+      .flip-d { --h: 1.55em; position: relative; display: inline-block; width: 1.15em; height: var(--h); perspective: 14em; font: 400 1.05rem/1 var(--font-display); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+      .flip-d > span { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; background: #0b0b0b; color: #d8ff00; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+      .flip-d i { display: block; height: var(--h); line-height: var(--h); text-align: center; font-style: normal; }
+      .flip-d .t, .flip-d .ft { top: 0; border-radius: 4px 4px 0 0; }
+      .flip-d .b, .flip-d .fb { bottom: 0; border-radius: 0 0 4px 4px; }
+      .flip-d .b i, .flip-d .fb i { transform: translateY(-50%); }
+      .flip-d .ft { transform-origin: 50% 100%; z-index: 2; }
+      .flip-d .fb { transform-origin: 50% 0; transform: rotateX(90deg); z-index: 2; }
+      .flip-d .t::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgba(0, 0, 0, .6); }
+      .flip-d.go .ft { animation: flip-top .28s cubic-bezier(.45, 0, .85, .4) forwards; }
+      .flip-d.go .fb { animation: flip-bot .32s cubic-bezier(.15, .6, .35, 1) .28s forwards; }
+      @keyframes flip-top { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+      @keyframes flip-bot { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+      @media (prefers-reduced-motion: reduce) { .flip-d .ft, .flip-d .fb { display: none; } }
     </style>
     <script>
       {
         const clock = document.querySelector("[data-flip]");
         const end = window.BLX_SALE && window.BLX_SALE.endMs;
         if (clock && end) {
+          const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const parts = (d) => {
+            d.innerHTML = '<span class="t"><i></i></span><span class="b"><i></i></span><span class="ft"><i></i></span><span class="fb"><i></i></span>';
+            const q = (c) => d.querySelector("." + c + " i");
+            return { d, t: q("t"), b: q("b"), ft: q("ft"), fb: q("fb"), v: null };
+          };
           const units = {};
-          clock.querySelectorAll(".flip-u").forEach((u) => { units[u.dataset.u] = [...u.querySelectorAll(".flip-d")]; });
+          clock.querySelectorAll(".flip-u").forEach((u) => { units[u.dataset.u] = [...u.querySelectorAll(".flip-d")].map(parts); });
+          const put = (c, ch) => {
+            if (c.v === ch) return;
+            const old = c.v;
+            c.v = ch;
+            // First paint, or reduced motion: no fold, just the number.
+            if (old === null || still) { c.t.textContent = c.b.textContent = c.ft.textContent = c.fb.textContent = ch; return; }
+            c.t.textContent = ch;   // new top waits behind the folding flap
+            c.b.textContent = old;  // old bottom stays until the flap lands
+            c.ft.textContent = old;
+            c.fb.textContent = ch;
+            c.d.classList.remove("go");
+            void c.d.offsetWidth;
+            c.d.classList.add("go");
+          };
+          Object.values(units).flat().forEach((c) => c.fb.parentNode.addEventListener("animationend", () => {
+            c.b.textContent = c.ft.textContent = c.v;
+            c.d.classList.remove("go");
+          }));
           const set = (cells, n) => {
             const s = String(Math.min(n, 99)).padStart(2, "0");
-            cells.forEach((c, i) => {
-              if (c.textContent === s[i]) return;
-              c.textContent = s[i];
-              c.classList.remove("go");
-              void c.offsetWidth;
-              c.classList.add("go");
-            });
+            cells.forEach((c, i) => put(c, s[i]));
           };
           const tick = () => {
             const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
