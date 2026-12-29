@@ -568,10 +568,6 @@ section:first-of-type {
 /* --- the alternative --- */
 
 .versus-card {
-  border: 1px solid var(--lime);
-  border-radius: 16px;
-  background: var(--surface-2);
-  padding: clamp(1.4rem, 5vw, 2.25rem);
   max-width: 44rem;
 }
 
