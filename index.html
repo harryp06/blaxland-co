@@ -33,14 +33,23 @@
       href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="assets/css/site.css?v=20261216g" />
+    <link rel="stylesheet" href="assets/css/site.css?v=20261224a" />
     <!-- Meta Pixel + Google Analytics 4: assets/js/tracking.js -->
     <script src="assets/js/tracking.js"></script>
+    <!-- New Year sale: end time, countdown, sale prices. Before paint. -->
+    <script src="assets/js/sale.js?v=20261224a"></script>
   </head>
 
   <body>
     <div class="home-view" id="home">
-    <div class="announce">Free shipping in Australia on 2+ pairs</div>
+    <!-- New Year sale bar (assets/js/sale.js). The countdown runs to the one
+         fixed end time for everyone. Without JS, or after the sale, the
+         standard bar shows instead. -->
+    <div class="announce announce-sale sale-only">
+      <span class="sale-hl">New Year sale: <b>15% off</b> every pack</span>
+      <span class="announce-count">Ends in <span class="flip" data-flip aria-hidden="true"><span class="flip-u" data-u="d"><span class="flip-d"></span><span class="flip-d"></span><small>days</small></span><span class="flip-u" data-u="h"><span class="flip-d"></span><span class="flip-d"></span><small>hrs</small></span><span class="flip-u" data-u="m"><span class="flip-d"></span><span class="flip-d"></span><small>min</small></span><span class="flip-u" data-u="s"><span class="flip-d"></span><span class="flip-d"></span><small>sec</small></span></span><span class="sr-only">, on Sunday 10 January at 11:59 pm Brisbane time</span></span>
+    </div>
+    <div class="announce nosale-only">Free shipping in Australia on 2+ pairs</div>
 
     <header class="nav">
       <div class="wrap nav-inner">
@@ -141,7 +150,8 @@
         </p>
         <div class="hero-actions">
           <a class="btn" href="#lift">Choose your lift</a>
-          <p class="hero-price">From $40 AUD &middot; Free shipping on 2+ pairs</p>
+          <p class="hero-price nosale-only">From $40 AUD &middot; Free shipping on 2+ pairs</p>
+          <p class="hero-price sale-only">New Year sale: from <s class="price-was"><span class="sr-only">was </span>$40</s> <strong><span class="sr-only">now </span>$34</strong> AUD<br>Sale ends: Sunday 10 Jan</p>
         </div>
       </section>
 
@@ -155,11 +165,171 @@
         </div>
       </div>
 
+      <!-- FIT GUIDE (rebuilt 29 Dec 2026, Harry's comments on the preview) --
+           Pick your shoe, see your lift. Bigger photos, less text, and a
+           result slot per lift for the clip of the insole going in and the
+           height it adds. Without JS all three panels show stacked.
+           PHOTO MAP: Boost = black Vans canvas sneaker, Air = silver running
+           sneaker, Max = black Chelsea boot. -->
+      <section id="fit" class="fit fit2">
+        <div class="wrap">
+          <style>
+            /* Fit guide v2: big photo, one line, result slot, lift gauge. */
+            .fit2 .qa-h2 { margin-bottom: 1rem; }
+            .fit2-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-bottom: 1rem; }
+            .fit2-tabs button { display: grid; gap: .35rem; justify-items: center; padding: .45rem .35rem .6rem; min-height: 44px; border: 2px solid var(--line-dark); border-radius: .75rem; background: transparent; color: inherit; font: 600 .95rem/1.1 var(--font-body); cursor: pointer; }
+            .fit2-tabs img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .45rem; }
+            .fit2-tabs button[aria-selected="true"] { border-color: var(--lime); }
+            .fit2-tabs button:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
+            .fit2-panel { display: grid; gap: .9rem; max-width: 40rem; margin: 0 auto 1.25rem; }
+            .fit2-shot { position: relative; margin: 0; border-radius: 1rem; overflow: hidden; }
+            .fit2-shot img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+            .fit2-badge { position: absolute; left: .75rem; bottom: .75rem; padding: .45rem .75rem; border-radius: 999px; background: var(--lime); color: #000; font: 600 .95rem/1 var(--font-body); }
+            .fit2-badge strong { font: 400 1.5rem/1 var(--font-display); margin-right: .25rem; }
+            .fit2-gauge { position: absolute; right: .9rem; top: 12%; bottom: 12%; width: .55rem; border-radius: 999px; background: rgba(255,255,255,.28); overflow: hidden; }
+            /* The bar moves from where it was to the new lift, up or down,
+               never from the bottom (Harry, 29 Dec). JS sets the height. */
+            .fit2-gauge span { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--lift) * 100%); background: var(--lime); border-radius: 999px; transition: height .6s var(--ease-slide); }
+            .fit2-line { margin: 0; font-size: 1.15rem; font-weight: 600; }
+            .fit2-result { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem; aspect-ratio: 16 / 9; padding: 1rem; text-align: center; background: #fff; color: #111; border: 2px dashed #b5b5b5; border-radius: 1rem; }
+            .fit2-result b { font: 400 1.4rem/1 var(--font-display); letter-spacing: .02em; }
+            .fit2-result span { font-size: .95rem; color: #555; max-width: 30ch; }
+            .fit2.js .fit2-panel:not(.is-on) { display: none; }
+            @media (prefers-reduced-motion: reduce) { .fit2-gauge span { transition: none; } }
+          </style>
+          <h2 class="qa-h2">Pick the shoes you already wear. We'll match your lift.</h2>
+
+          <div class="fit2-tabs" role="tablist" aria-label="Shoe type">
+            <button type="button" role="tab" id="fit2-tab-boost" aria-controls="fit2-boost" aria-selected="false" data-fit="boost">
+              <img src="assets/img/vans-boost-side-480.webp" alt="" loading="lazy" decoding="async">
+              <span>Low-tops</span>
+            </button>
+            <button type="button" role="tab" id="fit2-tab-air" aria-controls="fit2-air" aria-selected="true" data-fit="air">
+              <img src="assets/img/silver-sneaker-air-480.webp" alt="" loading="lazy" decoding="async">
+              <span>Sneakers</span>
+            </button>
+            <button type="button" role="tab" id="fit2-tab-max" aria-controls="fit2-max" aria-selected="false" data-fit="max">
+              <img src="assets/img/chelsea-max-480.webp" alt="" loading="lazy" decoding="async">
+              <span>Boots</span>
+            </button>
+          </div>
+
+          <div class="fit2-panel" role="tabpanel" id="fit2-boost" aria-labelledby="fit2-tab-boost" data-fit="boost" style="--lift:0.43">
+            <figure class="fit2-shot">
+              <img src="assets/img/vans-boost-side.jpg"
+                   srcset="assets/img/vans-boost-side-480.webp 480w, assets/img/vans-boost-side-768.webp 768w, assets/img/vans-boost-side-1200.webp 1200w"
+                   sizes="(min-width: 46rem) 40rem, 100vw"
+                   alt="A 0.5 inch Boost insole in a black low-top canvas sneaker, its lime green heel showing above the collar."
+                   loading="lazy" decoding="async">
+              <span class="fit2-gauge" aria-hidden="true"><span></span></span>
+              <figcaption class="fit2-badge"><strong>0.5"</strong> Boost lift</figcaption>
+            </figure>
+            <p class="fit2-line">Low-tops and canvas sneakers.</p>
+            <a class="btn btn-block" href="#lift" data-lift="13mm">Choose Boost</a>
+          </div>
+
+          <div class="fit2-panel" role="tabpanel" id="fit2-air" aria-labelledby="fit2-tab-air" data-fit="air" style="--lift:0.68">
+            <figure class="fit2-shot">
+              <img src="assets/img/silver-sneaker-air.jpg"
+                   srcset="assets/img/silver-sneaker-air-480.webp 480w, assets/img/silver-sneaker-air-768.webp 768w, assets/img/silver-sneaker-air-1200.webp 1200w"
+                   sizes="(min-width: 46rem) 40rem, 100vw"
+                   alt="A 0.78 inch Air insole sitting in the heel of a silver and white running sneaker, its lime green heel sticking out the back."
+                   loading="lazy" decoding="async">
+              <span class="fit2-gauge" aria-hidden="true"><span></span></span>
+              <figcaption class="fit2-badge"><strong>0.78"</strong> Air lift</figcaption>
+            </figure>
+            <p class="fit2-line">Everyday sneakers and boots.</p>
+            <a class="btn btn-block" href="#lift" data-lift="20mm">Choose Air</a>
+          </div>
+
+          <div class="fit2-panel" role="tabpanel" id="fit2-max" aria-labelledby="fit2-tab-max" data-fit="max" style="--lift:1">
+            <figure class="fit2-shot">
+              <img src="assets/img/chelsea-max.jpg"
+                   srcset="assets/img/chelsea-max-480.webp 480w, assets/img/chelsea-max-768.webp 768w, assets/img/chelsea-max-1200.webp 1200w"
+                   sizes="(min-width: 46rem) 40rem, 100vw"
+                   alt="A 1.15 inch Max insole in a black leather Chelsea boot, its lime green heel sticking out the back."
+                   loading="lazy" decoding="async">
+              <span class="fit2-gauge" aria-hidden="true"><span></span></span>
+              <figcaption class="fit2-badge"><strong>1.15"</strong> Max lift</figcaption>
+            </figure>
+            <p class="fit2-line">Boots and high-tops.</p>
+            <a class="btn btn-block" href="#lift" data-lift="29mm">Choose Max</a>
+          </div>
+
+          <p class="fit-measured">
+            We measured every insole ourselves, and the heights above are what
+            we measured. <a href="faq.html">More in the FAQ</a>.
+          </p>
+          <script>
+            {
+              const fit = document.getElementById("fit");
+              const tabs = [...fit.querySelectorAll(".fit2-tabs [data-fit]")];
+              const panels = [...fit.querySelectorAll(".fit2-panel")];
+              const liftOf = (p) => Number(p.style.getPropertyValue("--lift")) || 0;
+              let level = null; // the bar's height now, 0 to 1
+              const show = (key, focus) => {
+                const next = panels.find((p) => p.dataset.fit === key);
+                const from = level;
+                tabs.forEach((t) => {
+                  const on = t.dataset.fit === key;
+                  t.setAttribute("aria-selected", String(on));
+                  t.tabIndex = on ? 0 : -1;
+                  if (on && focus) t.focus();
+                });
+                panels.forEach((p) => p.classList.toggle("is-on", p.dataset.fit === key));
+                const bar = next && next.querySelector(".fit2-gauge span");
+                if (bar && from !== null) {
+                  // Start the new panel's bar where the old one stood, then move.
+                  bar.style.transition = "none";
+                  bar.style.height = from * 100 + "%";
+                  void bar.offsetHeight;
+                  bar.style.transition = "";
+                  requestAnimationFrame(() => { bar.style.height = liftOf(next) * 100 + "%"; });
+                }
+                if (next) level = liftOf(next);
+                try { window.gtag && window.gtag("event", "fit_guide", { shoe: key }); } catch (e) {}
+              };
+              fit.classList.add("js");
+              tabs.forEach((t, i) => {
+                t.addEventListener("click", () => show(t.dataset.fit));
+                t.addEventListener("keydown", (e) => {
+                  const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+                  if (d) { e.preventDefault(); show(tabs[(i + d + tabs.length) % tabs.length].dataset.fit, true); }
+                });
+              });
+              // Start on Air (the silver sneaker), without counting it as a tap.
+              tabs.forEach((t) => { const on = t.dataset.fit === "air"; t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1; });
+              panels.forEach((p) => p.classList.toggle("is-on", p.dataset.fit === "air"));
+              level = liftOf(panels.find((p) => p.dataset.fit === "air"));
+            }
+          </script>
+        </div>
+      </section>
+
+      <!-- YOUR SHOES ------------------------------------------------------
+           Stands on its own: no comparison with height-boosting shoes or any
+           other product. What you get, in the shoes you already wear, and the
+           pack prices. -->
+      <section id="versus" class="versus">
+        <div class="wrap">
+          <div class="versus-card">
+            <h2>Keep your shoes. Add the height.</h2>
+            <p class="versus-copy">
+              Your sneakers, your boots, your style. Slip a BLAXLAND AIR insole
+              into the pairs you already love and stand a little taller in all
+              of them.
+              <strong>From <span class="nosale-only">$40</span><span class="sale-only">$34</span></strong> a pair.
+            </p>
+            <!-- Sale prices = pack price less 15%, to the cent, the same sums
+                 Wix does with the NEWYEAR15 coupon. Shipping isn't discounted. -->
+            <a class="btn btn-block" href="#lift">Choose your lift</a>
+          </div>
+        </div>
+      </section>
+
       <!-- ANSWERS ---------------------------------------------------------
-           Three questions, answered short. Everything here is either a plain
-           fact about the product or something Harry has worn himself. No
-           invented customers, no fabricated scarcity, and no absolute
-           promises about what other people will or won't notice. -->
+           Last on the page, after the result and the fit guide, so the page
+           sells first and answers doubts after. -->
       <section id="answers" class="qa">
         <div class="wrap">
           <h2 class="qa-h2">FAQ</h2>
@@ -167,133 +337,18 @@
           <div class="qa-list">
             <div class="qa-item">
               <h3>Will people notice I'm wearing them?</h3>
-              <p>
-                People may notice you're taller, but the insoles sit inside
-                your shoes. Choose a lift that keeps your heel below the
-                collar for the most discreet fit.
-              </p>
+              <p><span class="qa-hl">People may notice you&rsquo;re taller.</span> But your lift sits inside your shoes, so all anyone sees is the same pair you always wear.</p>
             </div>
 
             <div class="qa-item">
               <h3>Will my heels slip out?</h3>
-              <p>
-                Not if the lift suits the shoe. <strong>Air</strong> sits well
-                in most sneakers. <strong>Max</strong> needs a boot or high-top
-                that holds your heel, so skip it in low canvas shoes.
-              </p>
+              <p><span class="qa-hl">Choose the right lift and your heels stay snug.</span> Go with Boost for low top shoes, Air for your sneakers, and use Max for boots or your high tops.</p>
             </div>
 
             <div class="qa-item">
               <h3>Are they comfortable?</h3>
-              <p>
-                Yes. They're made from soft EVA, and we've worn them for hours
-                at a time. Everyone's feet are different, so comfort can vary
-                from person to person.
-              </p>
+              <p><span class="qa-hl">They absolutely are.</span> While we specifically built BLAXLAND AIR for extra height, we also designed them to be as comfortable as possible so they can be enjoyed all day.</p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- FIT GUIDE -------------------------------------------------------
-           Harry has worn all three. This is what he found, stated as what it
-           is. The photographs show the KIND of shoe each lift suits; where a
-           file name confirms the height in the picture the caption says so.
-
-           PHOTO MAP - one line each, swap the src to change a row:
-             Boost -> black Vans canvas sneaker (0.5" Boost, insole showing at the heel)
-             Air   -> silver running sneaker (0.78" Air, insole sticking out the back, toe right)
-             Max   -> black Chelsea boot (1.15" Max, insole sticking out the back, toe right)
-           Three shoe depths - low canvas sneaker, running sneaker, Chelsea boot -
-           so the row reads as a depth scale, not three boots.
-
-           STILL TO COME: a canvas shoe with Max in it, marked with a red X,
-           to show the one pairing that does not work. -->
-      <section id="fit" class="fit">
-        <div class="wrap">
-          <h2 class="qa-h2">Choose your height, find your fit.</h2>
-          <p class="fit-intro">
-           Swap your shoe’s insole for ours to add height.
-          </p>
-
-          <ol class="fit-list">
-            <li class="fit-row">
-              <figure class="fit-shot">
-                <img src="assets/img/vans-boost-side.jpg"
-                     srcset="assets/img/vans-boost-side-480.webp 480w, assets/img/vans-boost-side-768.webp 768w, assets/img/vans-boost-side-1200.webp 1200w"
-                     sizes="(min-width: 46rem) 22vw, 34vw"
-                     alt="A 0.5 inch Boost insole in a black low-top canvas sneaker, its lime green heel showing above the collar."
-                     loading="lazy" decoding="async">
-              </figure>
-              <div class="fit-text">
-                <p class="fit-name"><strong>0.5&quot;</strong> <span>(1.3 cm) &middot; Boost</span></p>
-                <p class="fit-copy">
-                  A subtle lift for every shoe, even low-top sneakers. A great place to start.
-                </p>
-              </div>
-            </li>
-
-            <li class="fit-row">
-              <figure class="fit-shot">
-                <img src="assets/img/silver-sneaker-air.jpg"
-                     srcset="assets/img/silver-sneaker-air-480.webp 480w, assets/img/silver-sneaker-air-768.webp 768w, assets/img/silver-sneaker-air-1200.webp 1200w"
-                     sizes="(min-width: 46rem) 22vw, 34vw"
-                     alt="A 0.78 inch Air insole sitting in the heel of a silver and white running sneaker, its lime green heel sticking out the back."
-                     loading="lazy" decoding="async">
-              </figure>
-              <div class="fit-text">
-                <p class="fit-name"><strong>0.78&quot;</strong> <span>(2.0 cm) &middot; Air</span></p>
-                <p class="fit-copy">
-                  More height for the shoes you wear every day. Most sneakers and boots take it easily. Skip it in very low-cut shoes.
-                </p>
-              </div>
-            </li>
-
-            <li class="fit-row">
-              <figure class="fit-shot">
-                <img src="assets/img/chelsea-max.jpg"
-                     srcset="assets/img/chelsea-max-480.webp 480w, assets/img/chelsea-max-768.webp 768w, assets/img/chelsea-max-1200.webp 1200w"
-                     sizes="(min-width: 46rem) 22vw, 34vw"
-                     alt="A 1.15 inch Max insole in a black leather Chelsea boot, its lime green heel sticking out the back."
-                     loading="lazy" decoding="async">
-              </figure>
-              <div class="fit-text">
-                <p class="fit-name"><strong>1.15&quot;</strong> <span>(2.9 cm) &middot; Max</span></p>
-                <p class="fit-copy">
-                 Max is our biggest lift. It suits roomy boots and high-tops with a higher collar that hold your heel firmly.
-                 
-                </p>
-              </div>
-            </li>
-          </ol>
-
-          <p class="fit-measured">
-            We measured every insole ourselves, and the heights above are what
-            we measured. How much taller you stand depends on your foot and
-            the shoe. <a href="faq.html">More in the FAQ</a>.
-          </p>
-        </div>
-      </section>
-
-      <!-- THE ALTERNATIVE -------------------------------------------------
-           Price anchor. $200-400 is stated as a market range, not a claim
-           about any particular competitor. The argument is price plus choice
-           of footwear - never "you'd look obvious in the other thing". -->
-      <section id="versus" class="versus">
-        <div class="wrap">
-          <div class="versus-card">
-            <h2>Or buy the shoes.</h2>
-            <p class="versus-copy">
-              Height-boosting shoes start around <strong>$200</strong> and run
-              past $400, and you get stuck with the styles that you're given.
-              <strong>From only $40</strong>, these go in the shoes you
-              already own and already wear.
-            </p>
-            <p class="versus-note">
-              One pair $40 + $9.95 shipping &middot; two $60 &middot; three $80 &middot; five
-              $115. Free shipping on two or more. Prices in AUD, no GST.
-            </p>
-            <a class="btn btn-block" href="#lift">Choose your lift</a>
           </div>
         </div>
       </section>
@@ -387,16 +442,100 @@
     </section>
 
 
+
+    <!-- Flip clock for the sale bar (Harry, 29 Dec). Counts to the same fixed
+         end time as sale.js (window.BLX_SALE.endMs). Each digit is a split
+         card: the top half folds down, then the bottom half lands, eased,
+         and only digits that change move. Hidden from screen readers, which
+         read the end date written beside it instead. -->
+    <style>
+      /* The offer itself, made to stand out (Harry, 29 Dec): larger and
+         bolder. No pill on "15% off" (his call). */
+      .sale-hl { font-size: .9rem; font-weight: 800; letter-spacing: .06em; }
+      .sale-hl b { font-weight: 900; }
+      @media (max-width: 420px) { .sale-hl { font-size: .82rem; letter-spacing: .03em; } }
+      .flip { display: inline-flex; gap: .35rem; vertical-align: middle; margin-left: .35rem; }
+      .flip-u { display: inline-flex; align-items: flex-end; gap: 2px; }
+      .flip-u small { margin-left: 2px; font-size: .6rem; letter-spacing: .06em; }
+      .flip-d { --h: 1.55em; position: relative; display: inline-block; width: 1.15em; height: var(--h); perspective: 14em; font: 400 1.05rem/1 var(--font-display); letter-spacing: 0; font-variant-numeric: tabular-nums; background: #0b0b0b; border-radius: 4px; }
+      .flip-d > span { position: absolute; left: 0; right: 0; height: calc(50% + .5px); overflow: hidden; background: #0b0b0b; color: #d8ff00; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+      .flip-d i { display: block; height: var(--h); line-height: var(--h); text-align: center; font-style: normal; }
+      .flip-d .t, .flip-d .ft { top: 0; border-radius: 4px 4px 0 0; }
+      .flip-d .b, .flip-d .fb { bottom: 0; border-radius: 0 0 4px 4px; }
+      .flip-d .b i, .flip-d .fb i { transform: translateY(-50%); }
+      .flip-d .ft { transform-origin: 50% 100%; z-index: 2; }
+      .flip-d .fb { transform-origin: 50% 0; transform: rotateX(90deg); z-index: 2; }
+      .flip-d.go .ft { animation: flip-top .28s cubic-bezier(.45, 0, .85, .4) forwards; }
+      .flip-d.go .fb { animation: flip-bot .32s cubic-bezier(.15, .6, .35, 1) .28s forwards; }
+      @keyframes flip-top { from { transform: rotateX(0); } to { transform: rotateX(-90deg); } }
+      @keyframes flip-bot { from { transform: rotateX(90deg); } to { transform: rotateX(0); } }
+      @media (prefers-reduced-motion: reduce) { .flip-d .ft, .flip-d .fb { display: none; } }
+    </style>
+    <script>
+      {
+        const clock = document.querySelector("[data-flip]");
+        const end = window.BLX_SALE && window.BLX_SALE.endMs;
+        if (clock && end) {
+          const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const parts = (d) => {
+            d.innerHTML = '<span class="t"><i></i></span><span class="b"><i></i></span><span class="ft"><i></i></span><span class="fb"><i></i></span>';
+            const q = (c) => d.querySelector("." + c + " i");
+            return { d, t: q("t"), b: q("b"), ft: q("ft"), fb: q("fb"), v: null };
+          };
+          const units = {};
+          clock.querySelectorAll(".flip-u").forEach((u) => { units[u.dataset.u] = [...u.querySelectorAll(".flip-d")].map(parts); });
+          const put = (c, ch) => {
+            if (c.v === ch) return;
+            const old = c.v;
+            c.v = ch;
+            // First paint, or reduced motion: no fold, just the number.
+            if (old === null || still) { c.t.textContent = c.b.textContent = c.ft.textContent = c.fb.textContent = ch; return; }
+            c.t.textContent = ch;   // new top waits behind the folding flap
+            c.b.textContent = old;  // old bottom stays until the flap lands
+            c.ft.textContent = old;
+            c.fb.textContent = ch;
+            c.d.classList.remove("go");
+            void c.d.offsetWidth;
+            c.d.classList.add("go");
+          };
+          Object.values(units).flat().forEach((c) => c.fb.parentNode.addEventListener("animationend", () => {
+            c.b.textContent = c.ft.textContent = c.v;
+            c.d.classList.remove("go");
+          }));
+          const set = (cells, n) => {
+            const s = String(Math.min(n, 99)).padStart(2, "0");
+            cells.forEach((c, i) => put(c, s[i]));
+          };
+          const tick = () => {
+            const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+            set(units.d, Math.floor(left / 86400));
+            set(units.h, Math.floor((left % 86400) / 3600));
+            set(units.m, Math.floor((left % 3600) / 60));
+            set(units.s, left % 60);
+            if (!left) clearInterval(timer);
+          };
+          const timer = setInterval(tick, 1000);
+          tick();
+        }
+      }
+    </script>
+    <!-- Order buttons go to the rebuilt product page (product/). -->
     <script src="assets/js/site.js"></script>
     <script src="assets/js/wix-config.js"></script>
-    <script type="module" src="assets/js/shop.js?v=20261216g"></script>
+    <script type="module" src="assets/js/shop.js?v=20261224a"></script>
+    
     <!-- Omnisend: signup popup, form events and on-site tracking. Brand ID is
          public (it ships to every visitor's browser by design). -->
     <script type="text/javascript">
-      window.omnisend = window.omnisend || [];
-      omnisend.push(["brandID", "6ae2e3609a7bffffbe02c03d"]);
-      omnisend.push(["track", "$pageViewed"]);
-      !function(){var e=document.createElement("script");e.type="text/javascript",e.async=!0,e.src="https://omnisnippet1.com/inshop/launcher-v2.js";var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t)}();
+      // Not loaded during the New Year sale (assets/js/sale.js): its 15%
+      // signup popup would offer what everyone already gets. It comes back by
+      // itself when the sale ends.
+      if (!(window.BLX_SALE && window.BLX_SALE.active())) {
+        window.omnisend = window.omnisend || [];
+        omnisend.push(["brandID", "6ae2e3609a7bffffbe02c03d"]);
+        omnisend.push(["track", "$pageViewed"]);
+        !function(){var e=document.createElement("script");e.type="text/javascript",e.async=!0,e.src="https://omnisnippet1.com/inshop/launcher-v2.js";var t=document.getElementsByTagName("script")[0];t.parentNode.insertBefore(e,t)}();
+      }
     </script>
   </body>
 </html>
