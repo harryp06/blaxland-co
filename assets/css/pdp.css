@@ -195,3 +195,11 @@ html.is-sale .nosale-only { display: none !important; }
 .how > p { font-size: 18px; max-width: 46ch; }
 .assure-tight { border-top: 0; margin-top: 10px; padding-top: 0; }
 .pay-note { margin: 12px 0 0; font-size: 13px; color: #555; text-align: center; }
+
+/* Product photos (white-background studio shots) in place of the placeholders. */
+.shot { margin: 0; overflow: hidden; border-radius: 14px; background: #fff; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot-clip { margin-top: 24px; }
+.shot-wide { margin: 4px 0 16px; }
+.shot-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .subtle .shot-clip, .proof .shot-pair { max-width: 520px; } }
