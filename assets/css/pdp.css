@@ -28,9 +28,10 @@ p { margin: 0 0 12px; }
 section { padding: 40px 18px; max-width: 1080px; margin: 0 auto; }
 
 /* top bar */
-.top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 18px; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-.mark { font: 900 18px/1 var(--head); color: var(--ink); text-decoration: none; letter-spacing: .02em; }
-.top-note { font-size: 13px; color: var(--soft); }
+/* Black bar, as on the home page (Harry, 29 Dec). */
+.top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; padding: 0 18px; background: rgba(11, 11, 11, .92); backdrop-filter: blur(10px); border-bottom: 1px solid #2a2a2a; }
+.mark { font: 800 15px/1 "Outfit", var(--body); color: #f4f0e8; text-decoration: none; letter-spacing: .16em; white-space: nowrap; }
+.top-note { font-size: 13px; color: #c9c4b8; }
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--lime); color: #000; font: 800 17px/1 var(--head); text-decoration: none; cursor: pointer; }
