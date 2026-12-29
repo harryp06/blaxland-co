@@ -2967,19 +2967,38 @@ html.is-sale .nosale-only {
   white-space: nowrap;
 }
 
-/* Sale bar pinned with the nav (values from sale.js pin()). The bar slides up
-   by its first line, then sticks; the nav sticks right under the pinned row.
-   Anchored sections land below both. */
-html.is-sale .announce-sale {
+/* Pinned top (see sale.js pin()). Sale bar + nav are one sticky block with
+   solid backgrounds. It slides up by the sale line's height (--sale-shift,
+   0 when the countdown shares its row), then sticks, so only the countdown
+   row and the nav stay. Without the sale, .topbar steps out of the way and
+   the nav sticks on its own as before. */
+.topbar {
+  display: contents;
+}
+html.is-sale .topbar {
+  display: block;
   position: sticky;
   top: calc(-1 * var(--sale-shift, 0px));
-  z-index: 51;
+  z-index: 50;
 }
-html.is-sale .nav {
-  top: var(--sale-pinned, 0px);
+html.is-sale .topbar .nav {
+  position: relative;
+  top: auto;
+  background: #0b0b0b;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.is-sale .announce-sale {
+  row-gap: 0;
+  overflow: hidden;
+}
+/* The countdown row keeps its own breathing room, so it never touches the
+   top of the screen once the sale line has slid away. */
+html.is-sale.sale-wrapped .announce-count {
+  padding-top: 0.35rem;
 }
 html.is-sale [id] {
-  scroll-margin-top: calc(var(--top-pinned, 6rem) + 0.75rem);
+  scroll-margin-top: calc(var(--top-pinned, 7rem) + 0.75rem);
 }
 
 /* The full price, struck through in front of the sale price. */

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pinned top test</title>
+<style>body{margin:0;padding:12px;font:13px system-ui;background:#ddd;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+figure{margin:0}figcaption{font-weight:700;margin-bottom:4px}iframe{border:1px solid #888;background:#fff;height:380px}</style></head>
+<body>
+<figure><figcaption>320 mid-scroll</figcaption><iframe data-y="1400" src="../index.html" style="width:320px"></iframe></figure>
+<figure><figcaption>375 mid-scroll</figcaption><iframe data-y="1400" src="../index.html" style="width:375px"></iframe></figure>
+<figure><figcaption>390 mid-scroll</figcaption><iframe data-y="1400" src="../index.html" style="width:390px"></iframe></figure>
+<figure><figcaption>430 mid-scroll</figcaption><iframe data-y="1400" src="../index.html" style="width:430px"></iframe></figure>
+<figure><figcaption>320 small scroll (40px)</figcaption><iframe data-y="40" src="../index.html" style="width:320px"></iframe></figure>
+<figure><figcaption>390 top</figcaption><iframe data-y="0" src="../index.html" style="width:390px"></iframe></figure>
+<figure><figcaption>320 FAQ mid</figcaption><iframe data-y="300" src="../faq.html" style="width:320px"></iframe></figure>
+<figure><figcaption>1100 desktop mid</figcaption><iframe data-y="1400" src="../index.html" style="width:1100px"></iframe></figure>
+<script>
+document.querySelectorAll("iframe").forEach(f=>f.addEventListener("load",()=>{setTimeout(()=>{try{f.contentWindow.scrollTo(0,+f.dataset.y)}catch(e){}},1500)}));
+</script>
+</body></html>
