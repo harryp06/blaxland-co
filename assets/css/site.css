@@ -444,6 +444,11 @@ section:first-of-type {
 
 /* The question carries the block. It was a hair above body size before,
    which is why the answers had to be read rather than scanned. */
+.qa-hl {
+  color: var(--lime);
+  font-weight: 700;
+}
+
 .qa-item h3 {
   font-family: var(--font-body);
   font-size: clamp(1.15rem, 5vw, 1.35rem);
