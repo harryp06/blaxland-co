@@ -42,7 +42,7 @@
   SALE.endMs = endMs;
   // LIVE stays false until the NEWYEAR15 coupon exists in Wix, so the site
   // never shows a sale price that the checkout would not charge.
-  var LIVE = false;
+  var LIVE = true;
   SALE.active = function () {
     return LIVE && !forcedOff && !isNaN(endMs) && Date.now() < endMs;
   };
