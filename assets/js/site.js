@@ -407,6 +407,16 @@
     if (!inShop(href)) return;
     e.preventDefault();
     if (inShop(location.hash)) return;
+    // A link that names a lift (the fit guide's Choose buttons) opens the
+    // order with that lift already picked, the same as a hero panel.
+    var lift = a.getAttribute("data-lift");
+    if (lift && !(window.blxPickLift && window.blxPickLift(lift))) {
+      try {
+        sessionStorage.setItem("blx_pick_lift", lift);
+      } catch (err) {
+        /* private mode: they can still pick it on the next screen */
+      }
+    }
     var fromPill = a.classList.contains("jump-to-order");
     lastTrigger = fromPill ? document.querySelector(".hero .btn") || a : a;
     if (fromPill && window.scrollY > 0) {
