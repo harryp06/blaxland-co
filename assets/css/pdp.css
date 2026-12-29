@@ -31,7 +31,10 @@ section { padding: 40px 18px; max-width: 1080px; margin: 0 auto; }
 /* Black bar, as on the home page (Harry, 29 Dec). */
 .top { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 60px; padding: 0 18px; background: rgba(11, 11, 11, .92); backdrop-filter: blur(10px); border-bottom: 1px solid #2a2a2a; }
 .mark { font: 800 15px/1 "Outfit", var(--body); color: #f4f0e8; text-decoration: none; letter-spacing: .16em; white-space: nowrap; }
-.top-note { font-size: 13px; color: #c9c4b8; }
+.top-note { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #c9c4b8; white-space: nowrap; }
+.top-note b { color: var(--lime, #d8ff00); font-weight: 800; }
+.truck { width: 20px; height: 20px; flex: none; color: var(--lime, #d8ff00); }
+@media (max-width: 360px) { .top-note .truck { display: none; } }
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--lime); color: #000; font: 800 17px/1 var(--head); text-decoration: none; cursor: pointer; }
@@ -89,6 +92,8 @@ label { cursor: pointer; }
 .pack-price { font: 900 28px/1.1 var(--head); }
 .pack-per { font-size: 14px; color: var(--night-ink); }
 .pack-ship { font-size: 13px; color: var(--night-soft); }
+.pack-ship .free { display: inline-flex; align-items: center; gap: 5px; color: var(--lime, #d8ff00); font-weight: 800; }
+.pack-ship .free .truck { width: 16px; height: 16px; }
 
 .lifts { display: grid; gap: 10px; }
 .lift { position: relative; display: grid; grid-template-columns: 44px 1fr auto; grid-template-areas: "bar name size" "bar fit fit"; align-items: center; column-gap: 12px; padding: 16px 14px; border: 2px solid var(--night-line); border-radius: 14px; background: #151515; }

@@ -498,7 +498,8 @@ function renderPacks() {
     const onSale = saleActive() && price < full;
     const per = price / n;
     const save = one != null ? one * n - price : 0;
-    const ship = n === 1 ? `+ ${aud(shipFor(1))} shipping` : "Free shipping";
+    const TRUCK = '<svg class="truck" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 6.5h11v9H2zM13 9.5h4.2l3.3 3.3v2.7H13z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="6.5" cy="16.8" r="1.9" fill="currentColor"/><circle cx="17" cy="16.8" r="1.9" fill="currentColor"/></svg>';
+    const ship = n === 1 ? `+ ${aud(shipFor(1))} shipping` : `<b class="free">${TRUCK}Free shipping</b>`;
     const tag = n === 2 ? '<span class="tag">Recommended</span>' : "";
     return `<label class="pack${n === state.qty ? " on" : ""}">
       <input type="radio" name="pairs" value="${n}"${n === state.qty ? " checked" : ""}>
