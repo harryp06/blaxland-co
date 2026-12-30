@@ -466,20 +466,65 @@ async function quoteOrder() {
     if (seq !== quoteSeq) return;
     console.warn("[blaxland] could not price the order:", err);
   }
-  trackAddToCart();
+  if (ready()) step("order_ready");
 }
 
-let addedToCart = false;
-function trackAddToCart() {
-  if (addedToCart || !ready()) return;
-  addedToCart = true;
+/* ---------- add to cart (Harry, 30 Dec 2026) ----------
+ * A real Add to cart press, so Meta's AddToCart and GA4's add_to_cart fire
+ * when a shopper chooses to buy, not when the last choice happens to be
+ * made. The press puts the order in the Wix cart and opens the cart sheet;
+ * Checkout is its own press after that (InitiateCheckout). Changing any
+ * choice after adding takes the order back to Add to cart. */
+
+function orderKey() {
+  return JSON.stringify([state.qty, pairs().map((i) => [liftAt(i)?.choiceId || liftAt(i)?.label || "", sizeAt(i)?.choiceId || ""])]);
+}
+const inCart = () => state.cartKey != null && state.cartKey === orderKey();
+
+async function addToCart() {
   const variantIds = cartVariantIds();
   track("addToCart", {
-    value: state.total ?? packTotal(state.qty),
+    value: state.total ?? saleTotal(state.qty) ?? packTotal(state.qty),
     qty: state.qty,
     ...(variantIds.length ? { contentId: variantIds } : {}),
   });
-  step("order_ready");
+  step("add_to_cart_pressed");
+  state.cartKey = orderKey();
+  try {
+    await inCartQueue(fillCart);
+  } catch (err) {
+    console.warn("[blaxland] could not fill the cart:", err);
+  }
+  renderSummary();
+  openCart();
+}
+
+function openCart() {
+  const sheet = $("#cart-sheet");
+  if (!sheet) return;
+  const total = state.total ?? saleTotal(state.qty);
+  const full = packPrice(state.qty);
+  const save = full != null ? Math.round((full - discounted(full)) * 100) / 100 : 0;
+  $("#cart-lines").innerHTML = orderLines().map((g) =>
+    `<li><span class="qty">${g.n}×</span><span>${text(g.name)}</span><span class="sz">${text(g.size)}</span></li>`).join("");
+  $("#cart-ship").textContent = shipFor(state.qty) ? aud(shipFor(state.qty)) : "Free";
+  const saveRow = $("#cart-save-row");
+  saveRow.hidden = !(save > 0.004);
+  if (!saveRow.hidden) $("#cart-save").textContent = `−${aud(save)}`;
+  $("#cart-total").textContent = aud(total);
+  $("#cart-checkout .buy-label").textContent = `Checkout · ${aud(total)}`;
+  sheet.hidden = false;
+  document.documentElement.classList.add("cart-open");
+  requestAnimationFrame(() => sheet.classList.add("show"));
+  $("#cart-checkout").focus({ preventScroll: true });
+}
+
+function closeCart() {
+  const sheet = $("#cart-sheet");
+  if (!sheet || sheet.hidden) return;
+  sheet.classList.remove("show");
+  document.documentElement.classList.remove("cart-open");
+  setTimeout(() => { sheet.hidden = true; }, 220);
 }
 
 /* ---------- rendering ---------- */
@@ -642,7 +687,10 @@ function renderSummary() {
   for (const btn of $$("[data-buy]")) {
     btn.setAttribute("aria-disabled", "false");
     btn.classList.toggle("is-next", Boolean(next));
-    btn.querySelector(".buy-label").textContent = next ? next.label : `Checkout · ${aud(total)}`;
+    btn.classList.toggle("is-cart", !next && inCart());
+    btn.querySelector(".buy-label").textContent = next
+      ? next.label
+      : inCart() ? `Checkout · ${aud(total)}` : `Add to cart · ${aud(total)}`;
   }
   $("#buy-why").textContent = next ? next.note : "";
   $("#bar-sum").textContent = `${n} ${n === 1 ? "pair" : "pairs"} · ${aud(total)}`;
@@ -690,6 +738,15 @@ async function onBuy(e) {
     step("guided_to_next_step");
     return;
   }
+  if (!inCart()) {
+    await addToCart();
+    return;
+  }
+  await goToCheckout(btn);
+}
+
+async function goToCheckout(btn) {
+  const msg = $("#shop-msg");
   msg.textContent = "";
   const label = btn.querySelector(".buy-label");
   const original = label.textContent;
@@ -754,6 +811,9 @@ async function onBuy(e) {
 
 function wirePage() {
   for (const btn of $$("[data-buy]")) btn.addEventListener("click", onBuy);
+  $("#cart-checkout")?.addEventListener("click", (e) => { e.preventDefault(); closeCart(); goToCheckout(e.currentTarget); });
+  for (const el of $$("[data-cart-close]")) el.addEventListener("click", (e) => { e.preventDefault(); closeCart(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCart(); });
 
   $("#mix-lifts-btn").addEventListener("click", () => {
     state.mixLifts = !state.mixLifts;

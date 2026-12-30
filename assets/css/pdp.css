@@ -203,3 +203,25 @@ html.is-sale .nosale-only { display: none !important; }
 .shot-wide { margin: 4px 0 16px; }
 .shot-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (min-width: 900px) { .subtle .shot-clip, .proof .shot-pair { max-width: 520px; } }
+
+/* Cart sheet (Add to cart, then Checkout). */
+.cart-sheet { position: fixed; inset: 0; z-index: 30; }
+.cart-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); opacity: 0; transition: opacity .2s; }
+.cart-panel { position: absolute; left: 0; right: 0; bottom: 0; max-width: 520px; margin: 0 auto; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); background: #151515; color: var(--night-ink); border-radius: 18px 18px 0 0; border-top: 2px solid var(--lime); transform: translateY(100%); transition: transform .22s ease-out; }
+.cart-sheet.show .cart-scrim { opacity: 1; }
+.cart-sheet.show .cart-panel { transform: none; }
+.cart-title { margin: 0 0 10px; font: 800 18px var(--head); }
+.cart-rows { margin: 12px 0 14px; display: grid; gap: 6px; }
+.cart-rows div { display: flex; justify-content: space-between; }
+.cart-rows dt, .cart-rows dd { margin: 0; }
+.cart-total { font-weight: 800; font-size: 17px; padding-top: 6px; border-top: 1px solid var(--night-line); }
+.cart-keep { display: block; margin: 10px auto 0; }
+.cart-note { margin: 10px 0 0; font-size: 12.5px; color: var(--night-soft); text-align: center; }
+html.cart-open { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .cart-panel, .cart-scrim { transition: none; } }
+
+/* Preview only: marks where Harry's new clips go (remove when they're in). */
+.shot { position: relative; }
+.shot-pair { position: relative; }
+.slot-tag { position: absolute; left: 10px; top: 10px; z-index: 2; max-width: calc(100% - 20px); padding: 5px 9px; border-radius: 8px; background: var(--lime); color: #0b0b0b; font: 800 11.5px/1.25 var(--body, system-ui); letter-spacing: .02em; }
+.slot-tag-wide { position: static; display: inline-block; margin-bottom: 8px; }

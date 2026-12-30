@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@800&family=Archivo:wght@500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="../assets/css/pdp.css?v=20261226a" />
+    <link rel="stylesheet" href="../assets/css/pdp.css?v=20261230a" />
     <link rel="stylesheet" href="../assets/css/flip.css?v=20261229a" />
     <!-- Meta Pixel + GA4, unchanged: assets/js/tracking.js -->
     <script src="../assets/js/tracking.js"></script>
@@ -31,7 +31,7 @@
     <main>
       <!-- 1. Open on the result, not the insole -->
       <section class="hero" data-step="hero">
-        <figure class="shot shot-hero"><img src="../assets/img/silver-sneaker-air.jpg" srcset="../assets/img/silver-sneaker-air-480.webp 480w, ../assets/img/silver-sneaker-air-768.webp 768w, ../assets/img/silver-sneaker-air-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="900" alt="A BLAXLAND AIR insole sliding into a white and silver running shoe" fetchpriority="high" decoding="async"></figure>
+        <figure class="shot shot-hero"><span class="slot-tag">Your shoot: before and after, same shoes</span><img src="../assets/img/silver-sneaker-air.jpg" srcset="../assets/img/silver-sneaker-air-480.webp 480w, ../assets/img/silver-sneaker-air-768.webp 768w, ../assets/img/silver-sneaker-air-1200.webp 1200w" sizes="(min-width: 900px) 50vw, 100vw" width="1200" height="900" alt="A BLAXLAND AIR insole sliding into a white and silver running shoe" fetchpriority="high" decoding="async"></figure>
         <div class="hero-copy">
           <h1>Taller in the shoes you already own.</h1>
           <p class="lede">An air-cushion insole that sits hidden inside your shoe, in 0.5", 0.78" or 1.15" of lift.</p>
@@ -54,7 +54,7 @@
           <li><b>Swaps in</b><span>Your old insole comes out, this one goes in.</span></li>
           <li><b>Light</b><span>Flexible, lightweight EVA foam with an air cushion.</span></li>
         </ul>
-        <figure class="shot shot-clip"><img src="../assets/img/chelsea_AIR-2.0cm_IMG_0713.jpg" srcset="../assets/img/chelsea_AIR-2.0cm_IMG_0713-480.webp 480w, ../assets/img/chelsea_AIR-2.0cm_IMG_0713-768.webp 768w, ../assets/img/chelsea_AIR-2.0cm_IMG_0713-1200.webp 1200w" sizes="(min-width: 900px) 520px, 100vw" width="1200" height="900" alt="The Air insole inside a black Chelsea boot, only its top edge showing" loading="lazy" decoding="async"></figure>
+        <figure class="shot shot-clip"><span class="slot-tag">Your shoot: drop-in clip, stock insole out, BLAXLAND in</span><img src="../assets/img/chelsea_AIR-2.0cm_IMG_0713.jpg" srcset="../assets/img/chelsea_AIR-2.0cm_IMG_0713-480.webp 480w, ../assets/img/chelsea_AIR-2.0cm_IMG_0713-768.webp 768w, ../assets/img/chelsea_AIR-2.0cm_IMG_0713-1200.webp 1200w" sizes="(min-width: 900px) 520px, 100vw" width="1200" height="900" alt="The Air insole inside a black Chelsea boot, only its top edge showing" loading="lazy" decoding="async"></figure>
       </section>
 
       <!-- 3. The order -->
@@ -116,6 +116,7 @@
       <section class="proof" data-step="proof">
         <h2>How it sits in your shoes.</h2>
         <div class="shot-pair">
+          <span class="slot-tag slot-tag-wide">Your shoot: same shoes, flat and with Max</span>
           <figure class="shot"><img src="../assets/img/vans-boost-side.jpg" srcset="../assets/img/vans-boost-side-480.webp 480w, ../assets/img/vans-boost-side-768.webp 768w, ../assets/img/vans-boost-side-1200.webp 1200w" sizes="(min-width: 900px) 300px, 50vw" width="1200" height="900" alt="The Boost insole in a black canvas low-top, side view" loading="lazy" decoding="async"></figure>
           <figure class="shot"><img src="../assets/img/work-boot_MAX-2.9cm_IMG_0717.jpg" srcset="../assets/img/work-boot_MAX-2.9cm_IMG_0717-480.webp 480w, ../assets/img/work-boot_MAX-2.9cm_IMG_0717-768.webp 768w, ../assets/img/work-boot_MAX-2.9cm_IMG_0717-1200.webp 1200w" sizes="(min-width: 900px) 300px, 50vw" width="1200" height="900" alt="The Max insole in a brown work boot, side view" loading="lazy" decoding="async"></figure>
         </div>
@@ -165,6 +166,23 @@
     </footer>
 
     <!-- Sticky bar on phones -->
+    <!-- Cart sheet: opens on Add to cart. Checkout is the next press. -->
+    <div class="cart-sheet" id="cart-sheet" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+      <div class="cart-scrim" data-cart-close></div>
+      <div class="cart-panel">
+        <p class="cart-title" id="cart-title">Added to your cart</p>
+        <ul class="sum-lines" id="cart-lines"></ul>
+        <dl class="cart-rows">
+          <div id="cart-save-row" hidden><dt>New Year sale</dt><dd id="cart-save"></dd></div>
+          <div><dt>Shipping</dt><dd id="cart-ship"></dd></div>
+          <div class="cart-total"><dt>Total</dt><dd id="cart-total"></dd></div>
+        </dl>
+        <button type="button" class="btn btn-block" id="cart-checkout"><span class="buy-label">Checkout</span></button>
+        <button type="button" class="link cart-keep" data-cart-close>Keep looking</button>
+        <p class="cart-note">30-day change-of-mind returns. You cover return postage.</p>
+      </div>
+    </div>
+
     <div class="bar" id="bar" hidden>
       <span id="bar-sum"></span>
       <button type="button" class="btn" data-buy aria-disabled="true"><span class="buy-label">Loading…</span></button>
@@ -172,6 +190,6 @@
 
     <script src="../assets/js/flip.js?v=20261229a"></script>
     <script src="../assets/js/wix-config.js"></script>
-    <script type="module" src="../assets/js/pdp.js?v=20261226a"></script>
+    <script type="module" src="../assets/js/pdp.js?v=20261230a"></script>
   </body>
 </html>
